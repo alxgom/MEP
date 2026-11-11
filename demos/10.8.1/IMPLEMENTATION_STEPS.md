@@ -1037,6 +1037,8 @@ Before each commit:
 
 - Added the SAL physical-fit map on `Shift+V` alongside the placement-score heatmap on `V`. Each 50 mm green tile clears the rotated machine body across the tile using the SAL room, obstacle and vertical-clearance checks. Masks are cached by rotation and cleared when the dwelling is rebound. On three real dwellings, cold masks took 27–40 ms at 0° and 90°. Headless Pygame verified switching between both overlays. All 623 tests passed.
 
+- Rendered the SAL machine body at 75% opacity over the physical-fit map. The outline and connector markers remain fully visible. Headless Pygame verified the blended fill and the switch back to an opaque fill when the overlay is toggled off. All 623 tests passed.
+
 - Decide later whether collision policy remains top-level `COLLISIONS` or moves under a shared domain area.
 - Decide later whether Demo 10.8.1 should move to a standalone folder such as `Documents/interactive-routing-app`.
 - Obtain concrete Cli/Coc/San behavior only when ready to merge those demos.

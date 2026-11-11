@@ -153,6 +153,7 @@ def _render(app, screen, clock, fonts, state):
         terminal_area_end=state.terminal_area_end_mm if state.terminal_area_dragging else None,
         placement_outlines=placement_outlines,
         placement_center=pose[:2] if placement_mask is not None else None,
+        machine_fill_alpha=192 if sal_fit_heatmap and placement_mask is not None else 255,
     ))
     hooks = CanvasRenderHooks(
         draw_covers=lambda: app.canvas_ui.draw_geometry(screen, app.covers, app.theme.cover_overlay),

@@ -70,6 +70,7 @@ class MachineRender:
     pins: Sequence[MachinePinMarker]
     placement_outlines: Sequence[Sequence[ScreenPoint]] = ()
     placement_center: ScreenPoint | None = None
+    fill_alpha: int = 255
 
 
 @dataclass(frozen=True)
@@ -225,20 +226,22 @@ def draw_canvas_scene(
     hooks.draw_terminal_area_drag(scene.terminal_area_start, scene.terminal_area_end)
 
     for index, machine in enumerate(scene.machines):
-        if machine.placement_outlines:
+        if machine.fill_alpha < 255:
             xs, ys = zip(*machine.outline)
             bounds = pygame.Rect(min(xs), min(ys), max(xs) - min(xs) + 1, max(ys) - min(ys) + 1)
             bounds = bounds.clip(screen.get_clip())
             if bounds.width and bounds.height:
                 fill = pygame.Surface(bounds.size, pygame.SRCALPHA)
-                pygame.draw.polygon(fill, (*machine.fill_color, 92),
+                pygame.draw.polygon(fill, (*machine.fill_color, machine.fill_alpha),
                                     [(x - bounds.x, y - bounds.y) for x, y in machine.outline])
                 screen.blit(fill, bounds.topleft)
+        else:
+            pygame.draw.polygon(screen, machine.fill_color, machine.outline)
+        if machine.placement_outlines:
             for ring in machine.placement_outlines:
                 draw_dashed_polyline(screen, ring, (33, 45, 62), width=4)
                 draw_dashed_polyline(screen, ring, (239, 247, 255), width=2)
         else:
-            pygame.draw.polygon(screen, machine.fill_color, machine.outline)
             active = index == len(scene.machines) - 1
             border = (91, 149, 245) if active else (150, 156, 164)
             if active:
