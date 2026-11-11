@@ -97,7 +97,7 @@ def draw_placement_mask_legend(screen, mask, viewport, font, angle, cell_label=N
     if cell_label:
         y -= 19
     pygame.draw.rect(screen, (31, 35, 43), (x, y, width, 65 if cell_label else 46), border_radius=4)
-    label = "SAL body + duct stubs" if sal_fit else "CLI body + supply turn"
+    label = "SAL body + stub options" if sal_fit else "CLI body + supply turn"
     title = font.render(f"{label} · {angle:g}° · {mask.step_mm} mm raster", True, (240, 240, 240))
     screen.blit(title, (x + 8, y + 4))
     items = ((8, _PLACEMENT_VALID, "Body clear"),

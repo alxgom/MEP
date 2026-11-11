@@ -9,7 +9,7 @@ from shapely import union_all
 from mep_routing.geometry import iter_polygons
 
 from .application import PlacementApplicationAdapter
-from .feasibility import is_machine_placement_valid, machine_footprints_fit
+from .feasibility import is_machine_placement_valid
 from .fields import placement_weights
 from .raster import machine_fit_raster
 from .scoring import machine_polygon_from_pins
@@ -91,19 +91,14 @@ class PlacementSession:
         return self._fit_masks[angle]
 
     def physical_fit_outlines(self, pose):
-        """Outline the body and one available stub option per port at the live pose."""
+        """Outline the body and all stub options at the live pose."""
         if self._fit_outline is not None and self._fit_outline[0] == pose:
             return self._fit_outline[1]
         pins = self.machine_pins(*pose)
         parts = [machine_polygon_from_pins(pins)]
         if self.extension_options is not None:
-            obstacles = (union_all((*self.walls, *self.columns, *self.shafts)),)
             for options in self.extension_options(pins, pose[2]):
-                # On a blocked pose, show the first option so its required space is visible.
-                parts.append(next((
-                    option for option in options
-                    if machine_footprints_fit(option, self.routing_region, obstacles, (), ())
-                ), options[0]))
+                parts.extend(options)
         rings = tuple(tuple(part.exterior.coords) for part in iter_polygons(union_all(parts)))
         self._fit_outline = pose, rings
         return rings

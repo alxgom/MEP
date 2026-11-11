@@ -1043,6 +1043,8 @@ Before each commit:
 
 - Added a dashed SAL footprint outline to the physical-fit view. The outline follows the live machine pose and shows one clear stub per port, or the default stub where all options are blocked. Headless Pygame verified the outline extended beyond the machine body and followed the overlay toggle. All 624 tests passed.
 
+- The dashed SAL outline now includes both directions for each small inlet. The physical-fit check requires one direction per inlet. Headless Pygame verified that the outline covers all ten SAL grid access points at 90°. All 624 tests passed.
+
 - Decide later whether collision policy remains top-level `COLLISIONS` or moves under a shared domain area.
 - Decide later whether Demo 10.8.1 should move to a standalone folder such as `Documents/interactive-routing-app`.
 - Obtain concrete Cli/Coc/San behavior only when ready to merge those demos.
