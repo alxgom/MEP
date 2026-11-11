@@ -276,13 +276,13 @@ class DemoUiFacade:
     def get_placeable_heatmap_scores(self, scores):
         return self.app.placement_session.placeable_scores(scores)
 
-    def draw_distance_heatmap(self, screen, scores):
+    def draw_distance_heatmap(self, screen, scores, *, draw_clearance=True):
         a = self.app
         return a.canvas_ui.draw_distance_heatmap(
             screen, self.get_placeable_heatmap_scores(scores),
             base_env=a.workbench_state.dwelling.workspace.base_env,
             grid_spacing=a.demo_config.grid_spacing_mm,
-            blocked_regions=a.workbench_state.dwelling.machine_vertical_clearance_blocks,
+            blocked_regions=a.workbench_state.dwelling.machine_vertical_clearance_blocks if draw_clearance else (),
             scale_mode=a.heatmap_scale_mode, palette_index=a.heatmap_palette_idx,
             fill_color=a.theme.machine_clearance_fill,
             hatch_color=a.theme.machine_clearance_hatch,

@@ -65,7 +65,7 @@ def _render(app, screen, clock, fonts, state):
     )
     context = projection.context_layers
     sal_fit_heatmap = active == "sal" and workbench.sal.show_placement_mask
-    sal_heatmap = app.show_heatmap and active_view.can("placement_overlay") and not sal_fit_heatmap
+    sal_heatmap = app.show_heatmap and active_view.can("placement_overlay")
     cli_heatmap = active == "cli" and workbench.cli.show_placement_mask
     virtual_placement = (active == "cli"
                          and workbench.cli.auto_placement_mode_idx == app.CLI_INSTALLATION.virtual_placement_mode_index)
@@ -98,14 +98,15 @@ def _render(app, screen, clock, fonts, state):
                     placement_cell_label = f"{mode} · {len(placement_candidates)} candidates"
     if sal_heatmap:
         app.routing_controller.ensure_placement_scores()
+    combined_heatmaps = bool(sal_fit_heatmap and placement_mask is not None and sal_heatmap and app.ap_scores)
 
     def placement_overlay():
+        if sal_heatmap and app.ap_scores:
+            app.ui_facade.draw_distance_heatmap(screen, app.ap_scores, draw_clearance=not combined_heatmaps)
         if placement_mask is not None:
-            draw_placement_mask(screen, placement_mask, viewport)
+            draw_placement_mask(screen, placement_mask, viewport, hatch_blocked=combined_heatmaps)
             if placement_cell_grid is not None:
                 draw_placement_cell_grid(screen, placement_cell_grid, placement_candidates, viewport)
-        elif sal_heatmap and app.ap_scores:
-            app.ui_facade.draw_distance_heatmap(screen, app.ap_scores)
 
     def placement_legend():
         if app.edge_weight_heatmap_enabled:
@@ -113,8 +114,8 @@ def _render(app, screen, clock, fonts, state):
         if placement_mask is not None:
             draw_placement_mask_legend(screen, placement_mask, viewport, fonts.small, pose[2],
                                        placement_cell_label, compare_cells=not virtual_placement,
-                                       sal_fit=sal_fit_heatmap)
-        elif sal_heatmap and app.ap_scores:
+                                       sal_fit=sal_fit_heatmap, hatch_blocked=combined_heatmaps)
+        if sal_heatmap and app.ap_scores:
             app.ui_facade.draw_colorbar(screen, app.ui_facade.get_placeable_heatmap_scores(app.ap_scores))
 
     def edge_overlay():
@@ -271,6 +272,7 @@ def _render(app, screen, clock, fonts, state):
         placement_heatmap_label=(
             ("Body + supply turn [V]" if placement_mask is not None else "Unavailable [V]" if cli_heatmap else "Off · [V] Placement")
             if active == "cli" else "Not available" if active == "coc" else
+            "Score + physical fit" if combined_heatmaps else
             ("Physical fit" if placement_mask is not None else "Fit map unavailable") if sal_fit_heatmap else None
         ),
         placement_weights_label=placement_weights_label,

@@ -203,6 +203,7 @@ placement_session = PlacementSession(
     shaft_nodes=routing_controller.shaft_entry_nodes,
     weight_mode=weight_mode_idx,
     rotation_eps=demo_config.rotation_field_epsilon,
+    extension_options=SAL_INSTALLATION.placement_stub_options,
 )
 
 

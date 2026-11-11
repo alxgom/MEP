@@ -7,7 +7,9 @@ single seam for selecting Sal machines, graphs, and solver strategies.
 
 from dataclasses import dataclass
 
-from mep_routing.domain import Catalog, MachineSpec
+from shapely.geometry import LineString
+
+from mep_routing.domain import Catalog, MachineSpec, port_access_specs
 from mep_routing.routing.search import SearchBackend
 
 from .catalog import SAL_MACHINE_CATALOG, SAL_OZEO_FLAT_MACHINE
@@ -71,6 +73,22 @@ class SalInstallationDefinition:
     default_search_backend: SearchBackend
     default_heuristic_mode: str
     machine_catalog: Catalog[MachineSpec] = SAL_MACHINE_CATALOG
+
+    def placement_stub_options(self, pins, angle):
+        """Return the alternative duct stub footprints for each SAL port."""
+        machine = self.default_machine
+        by_pin = {}
+        for access in port_access_specs(machine, pins, angle):
+            pin = access["pin"]
+            diameter = (
+                machine.large_duct_diameter_mm if pin in ("left_mid", "right_mid")
+                else machine.small_duct_diameter_mm
+            )
+            footprint = LineString((access["pin_point"], access["access_point"])).buffer(
+                diameter / 2, cap_style="flat",
+            )
+            by_pin.setdefault(pin, []).append(footprint)
+        return tuple(tuple(options) for options in by_pin.values())
 
     def is_large_route(self, route_name: str) -> bool:
         return route_name in self.large_route_names

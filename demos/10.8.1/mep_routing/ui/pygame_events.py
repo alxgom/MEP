@@ -554,14 +554,8 @@ class WorkbenchEventAdapter:
             elif a.installation_header_state.active == "sal" and pygame.key.get_mods() & pygame.KMOD_SHIFT:
                 sal = a.workbench_state.sal
                 sal.show_placement_mask = not sal.show_placement_mask
-                if not sal.show_placement_mask and a.show_heatmap:
-                    a.routing_controller.ensure_placement_scores()
             else:
-                if a.installation_header_state.active == "sal" and a.workbench_state.sal.show_placement_mask:
-                    a.workbench_state.sal.show_placement_mask = False
-                    a.show_heatmap = True
-                else:
-                    a.show_heatmap = not a.show_heatmap
+                a.show_heatmap = not a.show_heatmap
                 if a.show_heatmap: a.routing_controller.ensure_placement_scores()
         elif key == pygame.K_m: a.edge_weight_heatmap_enabled = not a.edge_weight_heatmap_enabled
         elif key == pygame.K_n: a.edge_weight_view_mode_idx = (a.edge_weight_view_mode_idx + 1) % 2

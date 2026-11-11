@@ -29,8 +29,18 @@ def placement_grid(region, step):
     return origin, x, y
 
 
-def machine_fit_raster(region, body, obstacles, clearance_blocks, rooms):
-    """Mark a tile green when the rotated body fits throughout that center tile."""
+def _swept_footprints(polygon, centers, step):
+    # Pin coordinates are rounded to whole millimetres at each pose. Allow for
+    # their offsets to differ by up to 1 mm from the geometry at the origin.
+    margin = step / 2 + 1
+    square = np.array([(-margin, -margin), (-margin, margin), (margin, margin), (margin, -margin)])
+    corners = np.asarray(polygon.exterior.coords)[:-1]
+    envelope = MultiPoint((corners[:, None, :] + square).reshape(-1, 2)).convex_hull
+    return shapely.polygons(centers[:, None, :] + np.asarray(envelope.exterior.coords))
+
+
+def machine_fit_raster(region, body, obstacles, clearance_blocks, rooms, extension_options=()):
+    """Require the body and at least one option per port to fit each center tile."""
     if region is None or region.is_empty:
         return None
     step = PLACEMENT_MASK_STEP_MM
@@ -38,13 +48,7 @@ def machine_fit_raster(region, body, obstacles, clearance_blocks, rooms):
     x, y = np.broadcast_arrays(x + step / 2, y + step / 2)
     visible = shapely.contains_xy(region, x, y)
     centers = np.column_stack((x[visible], y[visible]))
-    # Pin coordinates are rounded to whole millimetres at each pose. Allow for
-    # their offsets to differ by up to 1 mm from the body at the origin.
-    margin = step / 2 + 1
-    square = np.array([(-margin, -margin), (-margin, margin), (margin, margin), (margin, -margin)])
-    corners = np.asarray(body.exterior.coords)[:-1]
-    envelope = MultiPoint((corners[:, None, :] + square).reshape(-1, 2)).convex_hull
-    footprints = shapely.polygons(centers[:, None, :] + np.asarray(envelope.exterior.coords))
+    footprints = _swept_footprints(body, centers, step)
     shapely.prepare(region)
     # A single prepared obstacle geometry gives the same contact check as
     # checking walls, columns and shafts one at a time.
@@ -54,6 +58,15 @@ def machine_fit_raster(region, body, obstacles, clearance_blocks, rooms):
         shapely.prepare(room)
     valid = np.zeros_like(visible)
     valid[visible] = machine_footprints_fit(footprints, region, (obstacles,), clearance_blocks, rooms)
+    for options in extension_options:
+        if not np.any(valid):
+            break
+        centers = np.column_stack((x[valid], y[valid]))
+        port_fits = np.zeros(len(centers), dtype=bool)
+        for extension in options:
+            footprints = _swept_footprints(extension, centers, step)
+            port_fits |= machine_footprints_fit(footprints, region, (obstacles,), (), ())
+        valid[valid] = port_fits
     visible.setflags(write=False)
     valid.setflags(write=False)
     return PlacementRaster(origin, step, visible, valid)

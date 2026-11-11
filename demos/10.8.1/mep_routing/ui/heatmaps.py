@@ -11,27 +11,36 @@ import numpy as np
 _PLACEMENT_VALID = (22, 172, 114)
 _PLACEMENT_WALL = (236, 184, 43)
 _PLACEMENT_INVALID = (207, 72, 66)
+_PLACEMENT_HATCH_DARK = (27, 35, 47)
+_PLACEMENT_HATCH_LIGHT = (242, 246, 250)
 
 
 @lru_cache(maxsize=8)
-def _placement_surface(mask):
+def _placement_surface(mask, hatch_blocked=False):
     import pygame
 
     height, width = mask.valid.shape
     rgba = np.zeros((height, width, 4), dtype=np.uint8)
-    rgba[mask.visible] = (*_PLACEMENT_INVALID, 105)
-    rgba[mask.valid] = (*_PLACEMENT_VALID, 155)
-    clear_room = getattr(mask, "clear_room", None)
-    if clear_room is not None:
-        rgba[mask.valid & ~clear_room] = (*_PLACEMENT_WALL, 155)
+    if hatch_blocked:
+        blocked = mask.visible & ~mask.valid
+        rows, columns = np.ogrid[:height, :width]
+        stripe = (rows + columns) % 5
+        rgba[blocked & (stripe == 0)] = (*_PLACEMENT_HATCH_DARK, 180)
+        rgba[blocked & (stripe == 1)] = (*_PLACEMENT_HATCH_LIGHT, 145)
+    else:
+        rgba[mask.visible] = (*_PLACEMENT_INVALID, 105)
+        rgba[mask.valid] = (*_PLACEMENT_VALID, 155)
+        clear_room = getattr(mask, "clear_room", None)
+        if clear_room is not None:
+            rgba[mask.valid & ~clear_room] = (*_PLACEMENT_WALL, 155)
     return pygame.image.frombytes(rgba[::-1].tobytes(), (width, height), "RGBA")
 
 
-def draw_placement_mask(screen, mask, viewport):
+def draw_placement_mask(screen, mask, viewport, *, hatch_blocked=False):
     """Draw nearest-neighbor mask tiles, scaling only the visible portion."""
     import pygame
 
-    surface = _placement_surface(mask)
+    surface = _placement_surface(mask, hatch_blocked)
     nx, ny = surface.get_size()
     x, y = mask.origin_mm
     left, top = viewport.to_screen(x, y + ny * mask.step_mm)
@@ -79,23 +88,29 @@ def draw_placement_cell_grid(screen, grid, candidates, viewport):
 
 
 def draw_placement_mask_legend(screen, mask, viewport, font, angle, cell_label=None, *,
-                               compare_cells=True, sal_fit=False):
+                               compare_cells=True, sal_fit=False, hatch_blocked=False):
     import pygame
 
     x, y, width, _ = horizontal_colorbar_bounds(viewport.canvas_rect, width=340)
+    if hatch_blocked:
+        y -= 50  # Leave room for the score legend below this one.
     if cell_label:
         y -= 19
     pygame.draw.rect(screen, (31, 35, 43), (x, y, width, 65 if cell_label else 46), border_radius=4)
-    label = "SAL machine center fit" if sal_fit else "CLI body + supply turn"
+    label = "SAL body + duct stubs" if sal_fit else "CLI body + supply turn"
     title = font.render(f"{label} · {angle:g}° · {mask.step_mm} mm raster", True, (240, 240, 240))
     screen.blit(title, (x + 8, y + 4))
     items = ((8, _PLACEMENT_VALID, "Body clear"),
              (98, _PLACEMENT_WALL, "Body at wall / edge"),
              (235, _PLACEMENT_INVALID, "Not cleared"))
-    if sal_fit:
+    if hatch_blocked:
+        items = ((8, _PLACEMENT_HATCH_DARK, "Hatched: blocked"),)
+    elif sal_fit:
         items = ((8, _PLACEMENT_VALID, "Fits"), (98, _PLACEMENT_INVALID, "Blocked"))
     for offset, color, label in items:
         pygame.draw.rect(screen, color, (x + offset, y + 26, 10, 10))
+        if hatch_blocked:
+            pygame.draw.line(screen, _PLACEMENT_HATCH_LIGHT, (x + offset + 1, y + 34), (x + offset + 8, y + 27), 2)
         screen.blit(font.render(label, True, (240, 240, 240)), (x + offset + 15, y + 22))
     if cell_label:
         controls = "Ctrl+G compare · Shift+G hide" if compare_cells else "Shift+G hide"

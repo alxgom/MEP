@@ -38,6 +38,7 @@ class PlacementSession:
     scores: dict = field(default_factory=dict)
     fields: dict = field(default_factory=dict)
     rotation_scores: dict = field(default_factory=lambda: {"H": 0.0, "V": 0.0, "selected": None})
+    extension_options: object = None
     _fit_masks: dict = field(default_factory=dict, init=False, repr=False)
 
     def bind(self, workspace, rooms, terminals, wet_room_names, routing_region, shaft,
@@ -71,12 +72,15 @@ class PlacementSession:
     def physical_fit_mask(self, angle):
         angle %= 360
         if angle not in self._fit_masks:
+            pins = self.machine_pins(0, 0, angle)
+            extensions = self.extension_options(pins, angle) if self.extension_options is not None else ()
             self._fit_masks[angle] = machine_fit_raster(
                 self.routing_region,
-                machine_polygon_from_pins(self.machine_pins(0, 0, angle)),
+                machine_polygon_from_pins(pins),
                 (*self.walls, *self.columns, *self.shafts),
                 self.clearance_blocks,
                 tuple(room.polygon for room in self.rooms if hasattr(room, "polygon")),
+                extensions,
             )
         return self._fit_masks[angle]
 

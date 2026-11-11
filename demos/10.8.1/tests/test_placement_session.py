@@ -3,6 +3,7 @@ from types import SimpleNamespace
 from shapely.geometry import Polygon, box
 
 from mep_routing.domain import machine_pins
+from mep_routing.installations.sal import SAL_INSTALLATION
 from mep_routing.installations.sal.catalog import SAL_OZEO_FLAT_MACHINE
 from mep_routing.placement import PlacementSession
 
@@ -71,4 +72,25 @@ def test_physical_fit_mask_respects_room_boundaries_obstacles_and_rotation():
     assert session.physical_fit_mask(360) is mask
     session.bind(SimpleNamespace(), rooms, {}, (), region, None, ())
     assert session.physical_fit_mask(0) is not mask
+
+
+def test_sal_fit_map_requires_the_main_stubs_and_one_exit_per_small_port():
+    session = _session()
+    session.machine_pins = lambda x, y, angle: machine_pins(SAL_OZEO_FLAT_MACHINE, x, y, angle)
+    session.extension_options = SAL_INSTALLATION.placement_stub_options
+    region = box(0, 0, 2000, 2000)
+    rooms = (SimpleNamespace(polygon=region),)
+    east_stub_block = box(1320, 1150, 1340, 1180)
+    north_stub_block = box(1225, 1250, 1240, 1270)
+    session.bind(SimpleNamespace(), rooms, {}, (), region, None, (), columns=(east_stub_block,))
+    mask = session.physical_fit_mask(0)
+    assert session.is_valid(325, 925, 0)
+    assert not mask.valid[925 // 50, 325 // 50]  # The main stub extends outside the allowed region.
+    assert session.physical_fit_mask(90).valid[925 // 50, 325 // 50]
+    assert mask.valid[975 // 50, 975 // 50]  # The north exit remains available.
+
+    session.bind(SimpleNamespace(), rooms, {}, (), region, None, (),
+                 columns=(east_stub_block, north_stub_block))
+    assert session.is_valid(975, 975, 0)
+    assert not session.physical_fit_mask(0).valid[975 // 50, 975 // 50]
 

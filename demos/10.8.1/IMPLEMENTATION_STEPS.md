@@ -1039,6 +1039,8 @@ Before each commit:
 
 - Rendered the SAL machine body at 75% opacity over the physical-fit map. The outline and connector markers remain fully visible. Headless Pygame verified the blended fill and the switch back to an opaque fill when the overlay is toggled off. All 623 tests passed.
 
+- Made the SAL heatmap toggles independent. With both enabled, the score colors remain visible and blocked machine positions are hatched. The fit raster checks the body, both Ø125 mm main stubs, and at least one allowed exit for each Ø80 mm branch. Stub checks use their actual plan footprints against the allowed region and obstacles. Headless Pygame verified both layers and legends. All 624 tests passed.
+
 - Decide later whether collision policy remains top-level `COLLISIONS` or moves under a shared domain area.
 - Decide later whether Demo 10.8.1 should move to a standalone folder such as `Documents/interactive-routing-app`.
 - Obtain concrete Cli/Coc/San behavior only when ready to merge those demos.
