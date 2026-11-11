@@ -7,6 +7,8 @@ from dataclasses import dataclass, field
 from .application import PlacementApplicationAdapter
 from .feasibility import is_machine_placement_valid
 from .fields import placement_weights
+from .raster import machine_fit_raster
+from .scoring import machine_polygon_from_pins
 from .vertical_clearance import available_machine_placement_region, scores_outside_regions
 
 
@@ -36,6 +38,7 @@ class PlacementSession:
     scores: dict = field(default_factory=dict)
     fields: dict = field(default_factory=dict)
     rotation_scores: dict = field(default_factory=lambda: {"H": 0.0, "V": 0.0, "selected": None})
+    _fit_masks: dict = field(default_factory=dict, init=False, repr=False)
 
     def bind(self, workspace, rooms, terminals, wet_room_names, routing_region, shaft,
              clearance_blocks, walls=(), columns=(), shafts=()):
@@ -48,6 +51,7 @@ class PlacementSession:
         self.clearance_blocks = tuple(clearance_blocks)
         self.walls, self.columns, self.shafts = tuple(walls), tuple(columns), tuple(shafts)
         self.scores, self.fields = {}, {}
+        self._fit_masks.clear()
 
     @property
     def placeable_region(self):
@@ -63,6 +67,18 @@ class PlacementSession:
             self.walls, self.columns, self.shafts, self.clearance_blocks,
             tuple(room.polygon for room in self.rooms if hasattr(room, "polygon")),
         )
+
+    def physical_fit_mask(self, angle):
+        angle %= 360
+        if angle not in self._fit_masks:
+            self._fit_masks[angle] = machine_fit_raster(
+                self.routing_region,
+                machine_polygon_from_pins(self.machine_pins(0, 0, angle)),
+                (*self.walls, *self.columns, *self.shafts),
+                self.clearance_blocks,
+                tuple(room.polygon for room in self.rooms if hasattr(room, "polygon")),
+            )
+        return self._fit_masks[angle]
 
     def _adapter(self):
         # The full feasibility callback is injected by bind_client because Demo

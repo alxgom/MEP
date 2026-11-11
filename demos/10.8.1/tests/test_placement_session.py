@@ -1,7 +1,9 @@
 from types import SimpleNamespace
 
-from shapely.geometry import Polygon
+from shapely.geometry import Polygon, box
 
+from mep_routing.domain import machine_pins
+from mep_routing.installations.sal.catalog import SAL_OZEO_FLAT_MACHINE
 from mep_routing.placement import PlacementSession
 
 
@@ -43,4 +45,30 @@ def test_torque_rotation_does_not_rebuild_graph():
     assert angle == 90
     assert session.rotation_scores["selected"] == "Torque"
     assert rebuilds == []
+
+
+def test_physical_fit_mask_respects_room_boundaries_obstacles_and_rotation():
+    session = _session()
+    session.machine_pins = lambda x, y, angle: machine_pins(SAL_OZEO_FLAT_MACHINE, x, y, angle)
+    region = box(0, 0, 2000, 2000)
+    rooms = tuple(SimpleNamespace(polygon=room) for room in (
+        box(0, 0, 1000, 2000), box(1000, 0, 2000, 2000),
+    ))
+    session.bind(SimpleNamespace(), rooms, {}, (), region, None, (box(400, 1300, 600, 1800),),
+                 walls=(box(450, 0, 500, 450),), columns=(box(1350, 200, 1400, 250),),
+                 shafts=(box(1450, 1350, 1500, 1400),))
+    mask = session.physical_fit_mask(0)
+    rotated = session.physical_fit_mask(90)
+
+    def fits(raster, x, y):
+        return raster.valid[y // raster.step_mm, x // raster.step_mm]
+
+    assert fits(mask, 575, 925)
+    for x, y in ((975, 925), (475, 325), (1425, 325), (1475, 1375), (525, 1525)):
+        assert not fits(mask, x, y)
+    assert not fits(mask, 275, 925)
+    assert fits(rotated, 275, 925)
+    assert session.physical_fit_mask(360) is mask
+    session.bind(SimpleNamespace(), rooms, {}, (), region, None, ())
+    assert session.physical_fit_mask(0) is not mask
 

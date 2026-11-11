@@ -8,21 +8,16 @@ import math
 import numpy as np
 import shapely
 
+from mep_routing.placement.raster import PLACEMENT_MASK_STEP_MM, PlacementRaster, placement_grid
+
 from .geometry import (
     cli_machine_footprint, cli_machine_pins, cli_supply_access_specs,
     cli_supply_exit_dimensions, cli_supply_exit_footprints,
 )
 
 
-PLACEMENT_MASK_STEP_MM = 50
-
-
 @dataclass(frozen=True, eq=False)
-class CliPlacementMask:
-    origin_mm: tuple[int, int]  # lower-left tile edge
-    step_mm: int
-    visible: np.ndarray  # indexed [y, x], with Y increasing upwards
-    valid: np.ndarray
+class CliPlacementMask(PlacementRaster):
     clear_room: np.ndarray  # valid and body inside one room without wall contact
 
     def center_status(self, point):
@@ -98,11 +93,7 @@ class CliPlacementMasks:
         region = dwelling.routing_region_base
         if region is None or region.is_empty:
             return
-        x0, y0, x1, y1 = region.bounds
-        origin_x, origin_y = math.floor(x0 / step) * step, math.floor(y0 / step) * step
-        nx, ny = math.ceil((x1 - origin_x) / step), math.ceil((y1 - origin_y) / step)
-        x = origin_x + np.arange(nx)[None, :] * step
-        y = origin_y + np.arange(ny)[:, None] * step
+        (origin_x, origin_y), x, y = placement_grid(region, step)
         tiles = shapely.box(x, y, x + step, y + step)
         obstacles = shapely.union_all([*dwelling.columns, *dwelling.shafts])
         walls = shapely.union_all(dwelling.wall_polygons)

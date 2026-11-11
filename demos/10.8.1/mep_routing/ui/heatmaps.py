@@ -20,8 +20,10 @@ def _placement_surface(mask):
     height, width = mask.valid.shape
     rgba = np.zeros((height, width, 4), dtype=np.uint8)
     rgba[mask.visible] = (*_PLACEMENT_INVALID, 105)
-    rgba[mask.valid] = (*_PLACEMENT_WALL, 155)
-    rgba[mask.clear_room] = (*_PLACEMENT_VALID, 155)
+    rgba[mask.valid] = (*_PLACEMENT_VALID, 155)
+    clear_room = getattr(mask, "clear_room", None)
+    if clear_room is not None:
+        rgba[mask.valid & ~clear_room] = (*_PLACEMENT_WALL, 155)
     return pygame.image.frombytes(rgba[::-1].tobytes(), (width, height), "RGBA")
 
 
@@ -76,18 +78,22 @@ def draw_placement_cell_grid(screen, grid, candidates, viewport):
     screen.set_clip(previous_clip)
 
 
-def draw_placement_mask_legend(screen, mask, viewport, font, angle, cell_label=None, *, compare_cells=True):
+def draw_placement_mask_legend(screen, mask, viewport, font, angle, cell_label=None, *,
+                               compare_cells=True, sal_fit=False):
     import pygame
 
     x, y, width, _ = horizontal_colorbar_bounds(viewport.canvas_rect, width=340)
     if cell_label:
         y -= 19
     pygame.draw.rect(screen, (31, 35, 43), (x, y, width, 65 if cell_label else 46), border_radius=4)
-    title = font.render(f"CLI body + supply turn · {angle:g}° · {mask.step_mm} mm raster", True, (240, 240, 240))
+    label = "SAL machine center fit" if sal_fit else "CLI body + supply turn"
+    title = font.render(f"{label} · {angle:g}° · {mask.step_mm} mm raster", True, (240, 240, 240))
     screen.blit(title, (x + 8, y + 4))
     items = ((8, _PLACEMENT_VALID, "Body clear"),
              (98, _PLACEMENT_WALL, "Body at wall / edge"),
              (235, _PLACEMENT_INVALID, "Not cleared"))
+    if sal_fit:
+        items = ((8, _PLACEMENT_VALID, "Fits"), (98, _PLACEMENT_INVALID, "Blocked"))
     for offset, color, label in items:
         pygame.draw.rect(screen, color, (x + offset, y + 26, 10, 10))
         screen.blit(font.render(label, True, (240, 240, 240)), (x + offset + 15, y + 22))

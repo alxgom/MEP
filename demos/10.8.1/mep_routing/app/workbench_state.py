@@ -63,6 +63,7 @@ class SalWorkbenchState:
     rotation_mode_idx: int = 0
     room_start_mode_idx: int = 0
     weight_mode_idx: int = 0
+    show_placement_mask: bool = False
 
 
 @dataclass

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import numpy as np
+import shapely
 from shapely.geometry import Point
 
 from .scoring import machine_polygon_from_pins
@@ -22,20 +24,31 @@ def is_machine_placement_valid(
         routing_region is None
         or routing_region.is_empty
         or not routing_region.covers(Point(cx, cy))
-        or not routing_region.covers(machine_poly)
     ):
         return False
-    if room_regions and not any(room.covers(machine_poly) for room in room_regions if not room.is_empty):
-        return False
-    if any(machine_poly.intersects(w) for w in walls):
-        return False
-    if any(machine_poly.intersects(col) for col in columns):
-        return False
-    if any(machine_poly.intersects(s) for s in shafts):
-        return False
-    if any(machine_poly.intersection(region).area > 1e-7 for region in blocked_vertical_regions):
-        return False
-    return True
+    return bool(machine_footprints_fit(
+        machine_poly, routing_region, (*walls, *columns, *shafts), blocked_vertical_regions, room_regions,
+    ))
+
+
+def machine_footprints_fit(footprints, region, obstacles, clearance_blocks, rooms):
+    """Evaluate the same footprint constraints for one pose or a raster batch."""
+    fit = shapely.covers(region, footprints)
+    if not np.any(fit):
+        return fit
+    if rooms:
+        in_room = np.zeros_like(fit)
+        for room in rooms:
+            in_room |= shapely.covers(room, footprints)
+        fit = fit & in_room
+    for obstacle in obstacles:
+        if not np.any(fit):
+            return fit
+        fit = fit & ~shapely.intersects(obstacle, footprints)
+    for block in clearance_blocks:
+        if np.any(fit & shapely.intersects(block, footprints)):
+            fit = fit & (shapely.area(shapely.intersection(block, footprints)) <= 1e-7)
+    return fit
 
 
 def candidate_machine_rooms(rooms, min_area, placeable_region=None):

@@ -1035,6 +1035,8 @@ Before each commit:
 
 - CLI Virtual source now uses the shared graph to shortlist placements and compares the first verified supply route in each zone using the Workbench Score. It tries up to five poses per zone and adds the slider value once to the yellow pose. On `A_A1_P00_V01` at 90°, the verified scores were 22,206 for yellow and 22,681 for green. The solver switched at 475 mm, and a Pygame slider test moved the machine at 509 mm. All 622 tests passed.
 
+- Added the SAL physical-fit map on `Shift+V` alongside the placement-score heatmap on `V`. Each 50 mm green tile clears the rotated machine body across the tile using the SAL room, obstacle and vertical-clearance checks. Masks are cached by rotation and cleared when the dwelling is rebound. On three real dwellings, cold masks took 27–40 ms at 0° and 90°. Headless Pygame verified switching between both overlays. All 623 tests passed.
+
 - Decide later whether collision policy remains top-level `COLLISIONS` or moves under a shared domain area.
 - Decide later whether Demo 10.8.1 should move to a standalone folder such as `Documents/interactive-routing-app`.
 - Obtain concrete Cli/Coc/San behavior only when ready to merge those demos.

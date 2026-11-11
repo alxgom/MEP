@@ -64,7 +64,8 @@ def _render(app, screen, clock, fonts, state):
         else ({"air_out"} if selected == "Supply Air Tree" else set())
     )
     context = projection.context_layers
-    sal_heatmap = app.show_heatmap and active_view.can("placement_overlay")
+    sal_fit_heatmap = active == "sal" and workbench.sal.show_placement_mask
+    sal_heatmap = app.show_heatmap and active_view.can("placement_overlay") and not sal_fit_heatmap
     cli_heatmap = active == "cli" and workbench.cli.show_placement_mask
     virtual_placement = (active == "cli"
                          and workbench.cli.auto_placement_mode_idx == app.CLI_INSTALLATION.virtual_placement_mode_index)
@@ -74,7 +75,9 @@ def _render(app, screen, clock, fonts, state):
     placement_cell_grid = None
     placement_candidates = ()
     placement_cell_label = None
-    if cli_heatmap and active_view.can("machine_selection") and dwelling_state.active is not None:
+    if sal_fit_heatmap and dwelling_state.active is not None:
+        placement_mask = app.placement_session.physical_fit_mask(pose[2])
+    elif cli_heatmap and active_view.can("machine_selection") and dwelling_state.active is not None:
         runtime = app.routing_controller.installations.get("cli")
         placement_mask = runtime.placement_mask(dwelling_state.active.prepared, pose[2])
         if placement_mask is not None:
@@ -109,7 +112,8 @@ def _render(app, screen, clock, fonts, state):
             return
         if placement_mask is not None:
             draw_placement_mask_legend(screen, placement_mask, viewport, fonts.small, pose[2],
-                                       placement_cell_label, compare_cells=not virtual_placement)
+                                       placement_cell_label, compare_cells=not virtual_placement,
+                                       sal_fit=sal_fit_heatmap)
         elif sal_heatmap and app.ap_scores:
             app.ui_facade.draw_colorbar(screen, app.ui_facade.get_placeable_heatmap_scores(app.ap_scores))
 
@@ -265,13 +269,16 @@ def _render(app, screen, clock, fonts, state):
         solver_detail=solver_detail,
         placement_heatmap_label=(
             ("Body + supply turn [V]" if placement_mask is not None else "Unavailable [V]" if cli_heatmap else "Off · [V] Placement")
-            if active == "cli" else "Not available" if active == "coc" else None
+            if active == "cli" else "Not available" if active == "coc" else
+            ("Physical fit" if placement_mask is not None else "Fit map unavailable") if sal_fit_heatmap else None
         ),
         placement_weights_label=placement_weights_label,
         placement_rotation_label=("Current rotation" if virtual_placement else
                                   "Machine-aligned" if active == "cli" else
                                   "Exported geometry" if active == "coc" else None),
-        placement_shortcuts_label=("[A] Place | [P] Mode | [V] Placement" if active == "cli" else "Fixed source; no placement controls" if active == "coc" else None),
+        placement_shortcuts_label=("[A] Place | [P] Mode | [V] Placement" if active == "cli" else
+                                   "Fixed source; no placement controls" if active == "coc" else
+                                   "[A] Auto  [P] Mode  [V] Score  [Shift+V] Fit"),
         yellow_placement_penalty=(
             (cli_state.yellow_placement_penalty_mm, app.CLI_INSTALLATION.yellow_placement_penalty_max_mm)
             if virtual_placement else None
