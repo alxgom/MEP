@@ -1,6 +1,6 @@
 from types import SimpleNamespace
 
-from shapely.geometry import Polygon, box
+from shapely.geometry import Point, Polygon, box
 
 from mep_routing.domain import machine_pins
 from mep_routing.installations.sal import SAL_INSTALLATION
@@ -88,9 +88,15 @@ def test_sal_fit_map_requires_the_main_stubs_and_one_exit_per_small_port():
     assert not mask.valid[925 // 50, 325 // 50]  # The main stub extends outside the allowed region.
     assert session.physical_fit_mask(90).valid[925 // 50, 325 // 50]
     assert mask.valid[975 // 50, 975 // 50]  # The north exit remains available.
+    pose = (975, 975, 0)
+    outline = Polygon(session.physical_fit_outlines(pose)[0])
+    assert outline.covers(Point(1231, 1255))
+    assert not outline.covers(Point(1325, 1165))
 
     session.bind(SimpleNamespace(), rooms, {}, (), region, None, (),
                  columns=(east_stub_block, north_stub_block))
     assert session.is_valid(975, 975, 0)
     assert not session.physical_fit_mask(0).valid[975 // 50, 975 // 50]
+    # With both exits blocked, show the default east stub's required space.
+    assert Polygon(session.physical_fit_outlines(pose)[0]).covers(Point(1325, 1165))
 

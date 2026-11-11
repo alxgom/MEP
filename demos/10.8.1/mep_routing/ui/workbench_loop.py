@@ -72,16 +72,22 @@ def _render(app, screen, clock, fonts, state):
     viewport = app.canvas_ui.viewport
     placement_mask = None
     placement_outlines = ()
+    machine_fill_alpha = 255
     placement_cell_grid = None
     placement_candidates = ()
     placement_cell_label = None
     if sal_fit_heatmap and dwelling_state.active is not None:
         placement_mask = app.placement_session.physical_fit_mask(pose[2])
+        if placement_mask is not None:
+            placement_outlines = app.placement_session.physical_fit_outlines(pose)
+            machine_fill_alpha = 192
     elif cli_heatmap and active_view.can("machine_selection") and dwelling_state.active is not None:
         runtime = app.routing_controller.installations.get("cli")
         placement_mask = runtime.placement_mask(dwelling_state.active.prepared, pose[2])
         if placement_mask is not None:
             placement_outlines = runtime.placement_outlines(dwelling_state.active.prepared, pins, pose[2])
+            if placement_outlines:
+                machine_fill_alpha = 92
             if workbench.cli.show_placement_cells and virtual_placement:
                 search = app.cli_runtime.virtual_placement
                 placement_cell_grid = search.candidate_grid(dwelling_state.active.prepared)
@@ -154,7 +160,7 @@ def _render(app, screen, clock, fonts, state):
         terminal_area_end=state.terminal_area_end_mm if state.terminal_area_dragging else None,
         placement_outlines=placement_outlines,
         placement_center=pose[:2] if placement_mask is not None else None,
-        machine_fill_alpha=192 if sal_fit_heatmap and placement_mask is not None else 255,
+        machine_fill_alpha=machine_fill_alpha,
     ))
     hooks = CanvasRenderHooks(
         draw_covers=lambda: app.canvas_ui.draw_geometry(screen, app.covers, app.theme.cover_overlay),

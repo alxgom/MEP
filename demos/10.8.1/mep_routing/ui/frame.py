@@ -238,7 +238,7 @@ def build_canvas_scene(state: CanvasFrameState) -> CanvasScene:
             outline, (230, 126, 34) if state.auto_placement_mode > 0 else (127, 140, 141), pin_markers,
             placement_outlines=tuple(tuple(to_screen(*p) for p in ring) for ring in state.placement_outlines),
             placement_center=to_screen(*state.placement_center) if state.placement_center is not None else None,
-            fill_alpha=92 if state.placement_outlines else state.machine_fill_alpha,
+            fill_alpha=state.machine_fill_alpha,
         ))
     return CanvasScene(
         palette.background, canvas_rooms, palette.wall, state.room_wall_width,
