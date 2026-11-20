@@ -33,11 +33,14 @@ CLI_SEARCH_BACKEND_LABELS = (
     "Steiner: min bends",
     "Steiner: min bends + tees",
     "Steiner: min + fittings",
+    "Steiner: min + fittings + grille entry",
 )
-CLI_DIRECTED_BACKENDS = (3, 4, 5, 6, 7)
-CLI_LENGTH_BACKENDS = (5, 6, 7)
-CLI_TEE_LENGTH_BACKENDS = (6, 7)
 CLI_FITTING_BACKEND = 7
+CLI_GRILLE_ENTRY_BACKEND = 8
+CLI_FITTING_BACKENDS = (CLI_FITTING_BACKEND, CLI_GRILLE_ENTRY_BACKEND)
+CLI_TEE_LENGTH_BACKENDS = (6, *CLI_FITTING_BACKENDS)
+CLI_LENGTH_BACKENDS = (5, *CLI_TEE_LENGTH_BACKENDS)
+CLI_DIRECTED_BACKENDS = (3, 4, *CLI_LENGTH_BACKENDS)
 CLI_HEURISTIC_MODE_LABELS = ("Shortest-path distance",)
 CLI_START_MODE_LABELS = ("Grille center", "Wall candidates")
 CLI_AUTO_PLACEMENT_LABELS = ("Manual", "Routing-Core Workflow", "Virtual source (Hanan + Cell)")

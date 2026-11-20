@@ -87,11 +87,14 @@ def benchmark(cases=1, repeats=3, backends=(4, 5, 6)):
 
 
 def main():
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from mep_routing.installations.cli.definition import CLI_SEARCH_BACKEND_LABELS
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cases", type=int, default=1)
     parser.add_argument("--repeats", type=int, default=3)
     parser.add_argument("--output", type=Path)
-    parser.add_argument("--backends", type=int, nargs="+", default=[4, 5, 6], choices=range(8))
+    parser.add_argument("--backends", type=int, nargs="+", default=[4, 5, 6], choices=range(len(CLI_SEARCH_BACKEND_LABELS)))
     args = parser.parse_args()
     if args.cases < 1 or args.repeats < 1:
         parser.error("cases and repeats must be positive")

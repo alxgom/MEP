@@ -16,7 +16,8 @@ from .geometry import (
     cli_supply_exit_dimensions, cli_supply_exit_footprints,
 )
 from .definition import (
-    CLI_DIRECTED_BACKENDS, CLI_FITTING_BACKEND, CLI_LENGTH_BACKENDS, CLI_TEE_LENGTH_BACKENDS,
+    CLI_DIRECTED_BACKENDS, CLI_FITTING_BACKENDS, CLI_GRILLE_ENTRY_BACKEND, CLI_LENGTH_BACKENDS,
+    CLI_TEE_LENGTH_BACKENDS,
 )
 from .fittings import FITTING_PERTURBATION_MM
 from .clearance import apply_cli_edge_weights, cli_minimum_clearance_weights
@@ -323,7 +324,7 @@ class CliInteractiveRuntime:
         if supply.minimum_length_mm is not None:
             mode = "bends + tees" if solver_backend_index in CLI_TEE_LENGTH_BACKENDS else "bends"
             status += f"; hard {mode} min {supply.minimum_length_mm:g} mm"
-            if solver_backend_index == CLI_FITTING_BACKEND:
+            if solver_backend_index in CLI_FITTING_BACKENDS:
                 status += f"; fittings {supply.length_stats.fittings.total}, eps {FITTING_PERTURBATION_MM:g}"
         return self._finish(
             routes, status, started, total_nodes, grilles, pins,
@@ -448,7 +449,10 @@ class CliInteractiveRuntime:
                 self._length_failure = "Unsupported: no calculated full-flow duct width"
                 return None
             self._length_minimum = machine_sizing.width_mm * minimum_segment_length_factor
-            length_policy = TreeLengthPolicy(self._length_minimum, solver_backend_index in CLI_TEE_LENGTH_BACKENDS)
+            length_policy = TreeLengthPolicy(
+                self._length_minimum, solver_backend_index in CLI_TEE_LENGTH_BACKENDS,
+                reject_grille_backtracking=solver_backend_index == CLI_GRILLE_ENTRY_BACKEND,
+            )
             length_stats = self._length_stats = LengthSteinerStats()
             if math.dist(runtime.nodes[root_node, :2], access["access_point"]) > 1e-7:
                 self._length_failure = "Unsupported: graph snaps the machine access; use Hannan or Core Simple"
@@ -462,7 +466,7 @@ class CliInteractiveRuntime:
                 length_policy=length_policy,
                 root_prefix=((pins[connector_key], access["access_point"]),),
                 stats=length_stats,
-                fitting_weight=FITTING_PERTURBATION_MM if solver_backend_index == CLI_FITTING_BACKEND else 0.0,
+                fitting_weight=FITTING_PERTURBATION_MM if solver_backend_index in CLI_FITTING_BACKENDS else 0.0,
             )
             directed = directed_solver(
                 runtime.nodes, weighted_adjacency, root_node, grilles.pairs_by_supply,

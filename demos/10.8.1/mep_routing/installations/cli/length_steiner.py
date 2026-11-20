@@ -7,6 +7,7 @@ memory. Terminal subsets still give exponential growth in the room count.
 """
 
 from dataclasses import dataclass
+from functools import cache
 import heapq
 import math
 
@@ -31,6 +32,7 @@ class LengthSteinerStats:
 class TreeLengthPolicy:
     minimum_mm: float
     split_at_tees: bool = False
+    reject_grille_backtracking: bool = False
 
     def __post_init__(self):
         if not math.isfinite(self.minimum_mm) or self.minimum_mm <= 0:
@@ -58,6 +60,15 @@ def segment_geometry(start, end):
     length = math.hypot(dx, dy)
     direction = None if length <= 1e-7 else (round(dx / length, 9), round(dy / length, 9))
     return direction, length
+
+
+def _grille_entry_doubles_back(incoming, extension):
+    """Classify the reverse sector on the orthogonal wall-candidate graph."""
+    if incoming is None or extension is None:
+        return False
+    ix, iy = incoming
+    ex, ey = extension
+    return ix * ex + iy * ey < -abs(ix * ey - iy * ex)
 
 
 def validate_tree_lengths(lines, root_point, terminal_points, policy):
@@ -202,6 +213,7 @@ def _search_length_steiner(prepared, roots, names, bend_penalty, policy, *,
         if len(directions) == 1 and None not in directions:
             direction = next(iter(directions))
             forbidden_departures[reset] = direction_bit(tuple(-value for value in direction))
+    grille_entry_doubles_back = cache(_grille_entry_doubles_back) if policy.reject_grille_backtracking else None
     junction_charges = {}
     departures, local_endings = {}, {}
     for start in branch_starts:
@@ -241,6 +253,12 @@ def _search_length_steiner(prepared, roots, names, bend_penalty, policy, *,
             cost_direction = _direction(positions[node], wall)
             for index in at_node.get(node, ()):
                 _, incoming, direction, length = states[index]
+                if grille_entry_doubles_back is not None and (
+                    grille_entry_doubles_back(direction, connector[0])
+                    or any(grille_entry_doubles_back(parent, connector[0])
+                           for parent in parent_directions.get(index, ()))
+                ):
+                    continue
                 run = policy.advance((direction, length), *connector)
                 # A grille exactly at a tee ends the incoming piece without
                 # inventing a zero-length outgoing duct. Only merge-owned
@@ -257,7 +275,9 @@ def _search_length_steiner(prepared, roots, names, bend_penalty, policy, *,
                 if value < costs[mask].get(index, math.inf):
                     costs[mask][index] = value
                     choices[mask][index] = ("terminal", name, node)
-                    terminal_seeds[mask][index] = (value, choices[mask][index], direction_bit(connector[0]))
+                    terminal_seeds[mask][index] = (
+                        value, choices[mask][index], direction_bit(connector[0]), connector[0],
+                    )
 
     straight_masks = set()
     if fitting_weight:
@@ -347,7 +367,14 @@ def _search_length_steiner(prepared, roots, names, bend_penalty, policy, *,
                 for index, prefix_cost, path in local_endings[start]:
                     terminal = terminal_seeds[mask].get(index)
                     if terminal is not None:
-                        value, choice, group = terminal
+                        value, choice, group, extension = terminal
+                        # A zero-length split can carry a tee departure to a
+                        # coincident terminal node without a physical heading.
+                        if grille_entry_doubles_back is not None and index != start and any(
+                            grille_entry_doubles_back(parent, extension)
+                            for parent in parent_directions[start]
+                        ):
+                            continue
                         if group & forbidden_departures.get(start, 0):
                             continue
                         if value + prefix_cost < groups.get(group, (math.inf, None))[0]:

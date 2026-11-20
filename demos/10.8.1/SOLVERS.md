@@ -88,7 +88,7 @@ Cli connects a machine root to one supply grille per target room. Directed
 backends use **Wall candidates** to choose the grille location as part of search.
 The `Grille center` mode uses the fixed prepared terminal instead; directed
 choices without wall candidates currently dispatch to the metric-MST backend.
-The three hard-length modes require wall candidates explicitly.
+The hard-length modes require wall candidates explicitly.
 
 | Router | What and how | Why keep it |
 | --- | --- | --- |
@@ -100,11 +100,22 @@ The three hard-length modes require wall candidates explicitly.
 | Steiner: min bends | Adds capped physical straight-run history to the subset solver; turns and endpoints must satisfy the minimum. Straight passage through a tee does not reset a run. | Isolate minimum lengths at bends. |
 | Steiner: min bends + tees | Also ends the incoming piece at branches and resets every outgoing piece, including straight continuation. | Model minimum spacing between bends, junctions and endpoints. |
 | Steiner: min + fittings | Same bends-and-tees feasibility, plus `1e-6 * physical fitting count` in its scalar objective. | Prefer fewer components for equal or nearly equal primary costs. |
+| Steiner: min + fittings + grille entry | Uses the same hard-length and fitting solver and rejects backtracking entries at grille pins. | Compare grille-entry feasibility at the same machine pose. |
 
 Kou uses weighted paths to build candidates but ranks its final trial trees by
 `initial_edge_count + simplified_edge_count`. It does not use the hard solver's
 length/bend objective. An MST of pair paths is also an approximation to the
 joint tree problem. Do not interpret backend score values as interchangeable.
+
+### Grille-entry direction
+
+The opt-in solver rejects an arrival when the grille extension points into the
+reverse sector of the incoming edge on the demo's orthogonal grid. It compares
+the dot product with the magnitude of the planar cross product, so a turn
+greater than 135° is rejected even if the grille axis is slightly skewed.
+The search caches the comparison by direction pair and applies it at terminal
+seeding, including arrivals through tees. The policy leaves the grid edges
+available to the other candidates and rooms.
 
 ### Cli hard minimum control
 
@@ -116,7 +127,7 @@ Dragging the slider sets a multiplier of **0.25–3.00x in 0.05x steps**. The la
 shows both the multiplier and resulting minimum in mm. For a 600 mm trunk,
 0.50x means 300 mm and 1.50x means 900 mm. Reset restores 1.00x. Every setting
 follows subsequent sizing changes automatically. The choice is shared by all
-three hard-length variants, saved/restored with solution logs, and retained
+hard-length variants, saved/restored with solution logs, and retained
 across router changes. Baseline routers ignore it. Sal retains its separate
 diameter-factor control.
 

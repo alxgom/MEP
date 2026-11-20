@@ -664,6 +664,14 @@ Before each commit:
 - update this file if the step changes the refactor plan or status
 - commit only related files
 
+### 2026-11-20
+
+- Added **Steiner: min + fittings + grille entry** as an optional fixed-pose Cli routing choice. It reuses the existing hard-length and fitting solver. Terminal seeding rejects reverse-sector turns at grille pins, including tee departures and coincident-node splits.
+- Tested the exact and 0.905 mm skewed reversal geometry from `P01_V07`, valid straight and side entries, and recovery with another grille candidate in the same solve.
+- Timed seven real dwellings at six identical poses with Core Simple, PEAD M71JA and three warm repeats per pose. The scene timings include graph preparation, search and sizing. Baseline median/p95 were 67.70/156.80 ms and the grille-entry variant was 67.78/154.03 ms. Both options completed 63 of 126 samples successfully, with the same success status at every pose. All timings were below 200 ms, including blocked cases.
+
+- Validation: compiled the changed Python files, passed all 630 demo tests, and passed the headless workbench startup smoke test.
+
 ## Open Items
 
 - Added installation-owned UI capability and projection snapshots derived from the runtime registry and keyed `WorkbenchState` results.

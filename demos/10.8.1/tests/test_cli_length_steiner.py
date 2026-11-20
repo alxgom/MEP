@@ -63,6 +63,40 @@ def test_machine_prefix_and_grille_adapter_extend_straight_runs():
     assert solve_length_steiner(graph, 0, ("a",), 4000, policy) is None
 
 
+@pytest.mark.parametrize(("wall", "baseline", "guarded"), [
+    ((-195, 0), False, False),
+    ((-195, 0.905), True, False),
+    ((772, 0), True, True),
+    ((371, 400), True, True),
+])
+def test_grille_entry_option_rejects_exact_and_skewed_reversals(wall, baseline, guarded):
+    graph = prepared(((0, 0), (372, 0)), ((0, 1),), {"a": [1]},
+                     walls={("a", 1): wall})
+    for guard, expected in ((False, baseline), (True, guarded)):
+        policy = TreeLengthPolicy(300, split_at_tees=True, reject_grille_backtracking=guard)
+        result = solve_length_steiner(graph, 0, ("a",), 10, policy,
+                                      fitting_weight=FITTING_PERTURBATION_MM)
+        assert (result is not None) is expected
+
+
+@pytest.mark.parametrize("coincident_split", (False, True))
+def test_grille_entry_option_rejects_double_back_at_tee_and_keeps_alternate(coincident_split):
+    points = ((0, 0), (372, 0), (372, 0), (372, 500), (900, 0))
+    edges = ((0, 1), (1, 3), (1, 4))
+    bad = 2 if coincident_split else 1
+    if coincident_split:
+        edges += ((1, 2),)
+    graph = prepared(points, edges, {"a": [bad, 4], "b": [3]},
+                     walls={("a", bad): (-195, 0.905), ("a", 4): (1500, 0), ("b", 3): points[3]})
+    baseline = solve_length_steiner(graph, 0, ("a", "b"), 10, TreeLengthPolicy(300, True))
+    assert baseline is not None and baseline[1]["a"] == bad
+    checked = solve_length_steiner(
+        graph, 0, ("a", "b"), 10,
+        TreeLengthPolicy(300, split_at_tees=True, reject_grille_backtracking=True),
+    )
+    assert checked is not None and checked[1]["a"] == 4
+
+
 def test_short_bend_and_short_terminal_piece_are_rejected():
     graph = prepared(((0, 0), (90, 0), (90, 200)), ((0, 1), (1, 2)), {"a": [2]})
     assert solve_length_steiner(graph, 0, ("a",), 4000, TreeLengthPolicy(100)) is None
