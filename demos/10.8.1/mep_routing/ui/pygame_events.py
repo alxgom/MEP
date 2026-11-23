@@ -72,6 +72,7 @@ class WorkbenchEventAdapter:
     """Own transient input state and execute one frame's Pygame events."""
 
     def __init__(self, app, screen, initial_run):
+        self.spacing_solve_pending = False
         self.app = app
         self.screen = screen
         self.state = WorkbenchEventState(
@@ -79,6 +80,7 @@ class WorkbenchEventAdapter:
         )
 
     def _solve(self):
+        self.spacing_solve_pending = False
         result = self.app.routing_controller.solve_installations()
         self.state.routes, self.state.status, self.state.elapsed_ms, self.state.total_nodes = result
 
@@ -136,7 +138,13 @@ class WorkbenchEventAdapter:
                 self._mouse_motion(event)
             elif event.type == pygame.KEYDOWN:
                 self._key_down(event.key)
+        if self.spacing_solve_pending and self.state.running:
+            self._solve()
         return self.state
+
+    def _update_spacing(self, name, x):
+        if self.app.commands.set_spacing_from_slider_x(name, x):
+            self.spacing_solve_pending = True
 
     def _mouse_down(self, event):
         if event.button == 1:
@@ -318,7 +326,7 @@ class WorkbenchEventAdapter:
                 return
             name, x = command.value
             if name in SPACING_SLIDERS:
-                a.commands.set_spacing_from_slider_x(name, x)
+                self._update_spacing(name, x)
                 return
             if name == "yellow_placement_penalty":
                 a.commands.set_yellow_placement_penalty_from_slider_x(x)
@@ -438,8 +446,9 @@ class WorkbenchEventAdapter:
             self._update_header_cursor(event.pos)
             return
         if event.button == 1 and s.panel_interaction.active_slider in SPACING_SLIDERS:
-            a.commands.set_spacing_from_slider_x(s.panel_interaction.active_slider, event.pos[0])
-            self._solve()
+            self._update_spacing(s.panel_interaction.active_slider, event.pos[0])
+            if self.spacing_solve_pending:
+                self._solve()
             self._record()
         if event.button == 1 and s.panel_interaction.active_slider == "yellow_placement_penalty":
             a.commands.set_yellow_placement_penalty_from_slider_x(event.pos[0])
@@ -472,7 +481,7 @@ class WorkbenchEventAdapter:
         if panel.commands:
             name, x = panel.commands[0].value
             if name in SPACING_SLIDERS:
-                a.commands.set_spacing_from_slider_x(name, x)
+                self._update_spacing(name, x)
                 return
             if name == "yellow_placement_penalty":
                 a.commands.set_yellow_placement_penalty_from_slider_x(x)

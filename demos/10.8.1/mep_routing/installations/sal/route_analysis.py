@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from mep_routing.routing.metrics import merged_route_piece_lengths
+from mep_routing.routing.piece_search import PieceLengthPolicy
 from mep_routing.routing import (
     RouteScoreWeights,
     append_allowed_region_warning,
@@ -45,6 +47,22 @@ class SalRouteAnalysis:
 
     def count_short_pieces(self, routes):
         return count_solution_short_pieces(routes, self.min_piece_length, include_diagonal=self.include_diagonal)
+
+    def spacing_summary(self, routes, weight_mm, decay):
+        below_preference = 0
+        penalty_mm = 0.0
+        for name, segments in routes:
+            diameter = self.route_diameter(name)
+            policy = PieceLengthPolicy(
+                self.min_piece_length(name, terminal_segment=True), self.min_piece_length(name),
+                preferred_mm=3 * diameter, weight_mm=weight_mm, decay=decay,
+            )
+            pieces = merged_route_piece_lengths(name, segments, include_diagonal=self.include_diagonal)
+            for length in pieces[1:-1]:
+                if length < policy.preferred_mm:
+                    below_preference += 1
+                    penalty_mm += policy.internal_penalty(length)
+        return below_preference, penalty_mm
 
     def score(self, routes, crossings=None):
         weights = RouteScoreWeights(

@@ -216,6 +216,15 @@ def _render(app, screen, clock, fonts, state):
     cli_state = app.workbench_state.cli
     show_spacing = (active == "sal" and active_view.can("routing_weights")
                     and app.router_backend_idx == SearchBackend.STATE_ASTAR_SOFT_SPACING)
+    spacing_detail = None
+    if show_spacing:
+        spacing_detail = "No SAL route to score"
+        if active_view.routes:
+            sal = app.workbench_state.sal
+            count, penalty = app.routing_controller.route_analysis().spacing_summary(
+                active_view.routes, sal.spacing_weight_mm, sal.spacing_decay,
+            )
+            spacing_detail = f"{count} below 3D | Spacing cost: {penalty:.1f} mm"
     solver_detail = None
     placement_weights_label = None
     if active == "cli":
@@ -278,7 +287,7 @@ def _render(app, screen, clock, fonts, state):
             app.workbench_state.cli.return_ventilation_enabled if active == "cli" else None
         ),
         solver_dropdowns=solver_dropdowns,
-        solver_detail=solver_detail,
+        solver_detail=solver_detail, spacing_detail=spacing_detail,
         spacing_controls=tuple((name, getattr(app.workbench_state.sal, name)) for name in SPACING_SLIDERS)
         if show_spacing else (),
         placement_heatmap_label=(

@@ -335,6 +335,7 @@ class SidebarFrameState:
     yellow_placement_penalty: tuple[int, int] | None = None
     spacing_controls: tuple[tuple[str, float], ...] = ()
     solver_detail: str | None = None
+    spacing_detail: str | None = None
 
 
 def build_sidebar_view(state: SidebarFrameState) -> SidebarView:
@@ -374,7 +375,7 @@ def build_sidebar_view(state: SidebarFrameState) -> SidebarView:
             state.bend_value, state.bend_min, state.bend_max,
             state.crossing_value, state.crossing_min, state.crossing_max,
             state.solver_dropdowns,
-            state.solver_detail, state.spacing_controls,
+            state.solver_detail, state.spacing_controls, state.spacing_detail,
         ),
         MachineCard(
             frame_name, state.machine_position, rotation, state.machine_options,

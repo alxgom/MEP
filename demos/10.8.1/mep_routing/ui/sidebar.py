@@ -74,6 +74,7 @@ class SolverCard:
     dropdowns: tuple["SolverDropdown", ...] = ()
     detail: str | None = None
     spacing_controls: tuple[tuple[str, float], ...] = ()
+    spacing_detail: str | None = None
 
 
 @dataclass(frozen=True)
@@ -231,6 +232,8 @@ def draw_sidebar(
     yellow_penalty = view.auto_placement.yellow_placement_penalty
     slider_row_height = 34 if yellow_penalty is not None else 0
     slider_row_height += 30 * len(view.solver.spacing_controls)
+    if view.solver.spacing_detail:
+        slider_row_height += 20
     solver_card = pygame.Rect(15, 280, card_width, 270 + slider_row_height)
     pygame.draw.rect(screen, colors.card, solver_card, border_radius=6)
     screen.blit(fonts.bold.render("ROUTING PATH SOLVER", True, colors.text), (text_x, 290))
@@ -274,6 +277,9 @@ def draw_sidebar(
             slider.suffix, slider.integer,
         )
 
+    if view.solver.spacing_detail:
+        screen.blit(fonts.small.render(view.solver.spacing_detail, True, colors.text),
+                    (text_x, 550 + 30 * len(view.solver.spacing_controls)))
     status_y = 560 + slider_row_height
     status_card = pygame.Rect(15, status_y, card_width, 170)
     pygame.draw.rect(screen, colors.status_surface, status_card, border_radius=4)

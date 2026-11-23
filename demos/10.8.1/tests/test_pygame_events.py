@@ -25,6 +25,31 @@ def test_pending_auto_placement_updates_run_and_records_auto_marker_once():
     assert events == ["place", ("Auto", 7.0)]
 
 
+def test_spacing_drag_solves_latest_value_once_per_event_batch(monkeypatch):
+    import pygame
+    weight = [0]
+    solved = []
+    def set_weight(_name, x):
+        changed = weight[0] != x
+        weight[0] = x
+        return changed
+    app = SimpleNamespace(
+        auto_placement_mode_idx=0,
+        commands=SimpleNamespace(set_spacing_from_slider_x=set_weight),
+        routing_controller=SimpleNamespace(solve_installations=lambda: (
+            solved.append(weight[0]) or [], "Success", 1, 0)),
+    )
+    adapter = WorkbenchEventAdapter(app, None, ([], "Ready", 0, 0))
+    adapter.state.panel_interaction = type(adapter.state.panel_interaction)("spacing_weight_mm")
+    motion = [pygame.event.Event(pygame.MOUSEMOTION, pos=(x, 0)) for x in (25, 70, 90)]
+    monkeypatch.setattr(pygame.event, "get", lambda: motion)
+    adapter.process()
+    assert solved == [90]
+    motion[:] = motion[-1:]
+    adapter.process()
+    assert solved == [90]
+
+
 def test_machine_selector_click_only_solves_for_runtime_invalidation():
     calls = []
     app = SimpleNamespace(

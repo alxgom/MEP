@@ -1058,6 +1058,8 @@ Before each commit:
 
 - Set the SAL demo default minimum-piece factor to 0.65 for an internal centerline minimum of 1.3 diameters and an endpoint minimum of 0.65 diameters.
 
+- Made SAL spacing weights re-solve during dragging and display the current internal-run count below 3D and the spacing cost. Pending mouse movements share one solve per frame; releasing records the final route.
+
 - Decide later whether collision policy remains top-level `COLLISIONS` or moves under a shared domain area.
 - Decide later whether Demo 10.8.1 should move to a standalone folder such as `Documents/interactive-routing-app`.
 - Obtain concrete Cli/Coc/San behavior only when ready to merge those demos.

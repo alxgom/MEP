@@ -64,7 +64,11 @@ class WorkbenchCommandController:
         state = a.workbench_state.sal
         slider = SPACING_SLIDERS[name]
         value = a.canvas_ui.slider_value(name, x, slider.minimum, slider.maximum, getattr(state, name))
-        setattr(state, name, round(value) if slider.integer else round(value, 1))
+        value = round(value) if slider.integer else round(value, 1)
+        if value == getattr(state, name):
+            return False
+        setattr(state, name, value)
+        return True
 
     def set_yellow_placement_penalty_from_slider_x(self, x):
         a = self.app
