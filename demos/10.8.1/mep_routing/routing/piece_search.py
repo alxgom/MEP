@@ -22,23 +22,41 @@ class PieceLengthPolicy:
     endpoint_min_mm: float
     internal_min_mm: float
     route_name: str = ""
+    preferred_mm: float = 0.0
+    weight_mm: float = 0.0
+    decay: float = 3.0
     cap_mm: float = field(init=False)
 
     def __post_init__(self):
         if any(not math.isfinite(value) or value < 0 for value in (
-            self.endpoint_min_mm, self.internal_min_mm,
+            self.endpoint_min_mm, self.internal_min_mm, self.preferred_mm, self.weight_mm,
         )):
             raise ValueError("piece minima must be finite and nonnegative")
-        object.__setattr__(self, "cap_mm", max(self.endpoint_min_mm, self.internal_min_mm))
+        if not math.isfinite(self.decay) or self.decay <= 0:
+            raise ValueError("spacing decay must be finite and positive")
+        cap = max(self.endpoint_min_mm, self.internal_min_mm, self.preferred_mm if self.weight_mm else 0)
+        object.__setattr__(self, "cap_mm", cap)
+
+    def internal_penalty(self, length):
+        if length >= self.preferred_mm or self.preferred_mm <= self.internal_min_mm:
+            return 0.0
+        u = max(0.0, (length - self.internal_min_mm) / (self.preferred_mm - self.internal_min_mm))
+        return self.weight_mm * math.exp(-self.decay * u) * (
+            math.expm1(-self.decay * (1 - u)) / math.expm1(-self.decay)
+        )
 
     def advance(self, run, direction, length):
         """Close the preceding piece only on a physical direction change."""
+        straight = direction is not None and same_direction(direction, run[0])
+        return self.advance_run(run, direction, length, straight)
+
+    def advance_run(self, run, direction, length, straight):
         if length < 1.0:  # Match the existing physical-piece metric.
             return run
-        incoming, achieved, first = run
+        _, achieved, first = run
         if achieved == 0:
             return direction, min(length, self.cap_mm), first
-        if direction is not None and same_direction(direction, incoming):
+        if straight:
             return direction, min(achieved + length, self.cap_mm), first
         minimum = self.endpoint_min_mm if first else self.internal_min_mm
         if achieved + 1e-7 < minimum:
@@ -105,11 +123,15 @@ def _steps(segments, route_name, start_index=0, *, include_diagonal=False):
 
 
 def _append_steps(policy, run, steps):
+    cost = 0.0
     for direction, length in steps:
-        run = policy.advance(run, direction, length)
+        straight = direction is not None and same_direction(direction, run[0])
+        if policy.weight_mm and not straight and not run[2] and length >= 1:
+            cost += policy.internal_penalty(run[1])
+        run = policy.advance_run(run, direction, length, straight)
         if run is None:
-            return None
-    return run
+            break
+    return run, cost
 
 
 def run_piece_length_astar(
@@ -124,8 +146,8 @@ def run_piece_length_astar(
     Source adapters are supplied per start node. Target adapters are prepared
     once from the same port-stub materializer as the final route. All history
     is represented by a capped run and parent-label references. Dominance is
-    valid for minimum-only rules; no maximum length or path-history exclusions
-    are assumed.
+    valid because more attained length can only improve feasibility and reduce
+    the charge on the next closed run.
     """
     from .search import _start_node_list, path_physical_length
 
@@ -210,9 +232,9 @@ def run_piece_length_astar(
     for node in _start_node_list(start_nodes):
         node = int(node)
         prefix = (source_segments or {}).get(node, ())
-        run = _append_steps(policy, (None, 0.0, True), _steps(prefix, policy.route_name, include_diagonal=getattr(env, "euclidean", False)))
+        run, prefix_cost = _append_steps(policy, (None, 0.0, True), _steps(prefix, policy.route_name, include_diagonal=getattr(env, "euclidean", False)))
         if run is not None:
-            push(node, -1, run, 0.0, None)
+            push(node, -1, run, prefix_cost, None)
 
     best_cost, best_index, best_target = float("inf"), None, None
     opposite = {"E": "W", "W": "E", "N": "S", "S": "N"}
@@ -226,11 +248,11 @@ def run_piece_length_astar(
         stats.expanded += 1
         node, incoming = label.node, label.run[0]
         for target, suffix in by_node.get(node, ()):
-            finished = _append_steps(policy, label.run, suffix)
+            finished, suffix_cost = _append_steps(policy, label.run, suffix)
             if finished is None or not policy.finish(finished):
                 stats.rejected_goals += 1
                 continue
-            goal_cost = cost + (bend_cost if incoming is not None and not same_direction(incoming, target["in_dir"]) else 0.0)
+            goal_cost = cost + suffix_cost + (bend_cost if incoming is not None and not same_direction(incoming, target["in_dir"]) else 0.0)
             if goal_cost < best_cost:
                 best_cost, best_index, best_target = goal_cost, index, target
         for neighbour, distance, direction, physical_length in geometry.adjacency.get(node, ()):
@@ -239,12 +261,15 @@ def run_piece_length_astar(
             if direction is None:
                 start, end = points[node], points[neighbour]
                 direction = segment_metric_dir(policy.route_name, 0 if label.run[1] == 0 else 1, start, end)
-            run = policy.advance(label.run, direction, physical_length)
+            straight = direction is not None and same_direction(incoming, direction)
+            run = policy.advance_run(label.run, direction, physical_length, straight)
             if run is None:
                 stats.rejected_turns += 1
                 continue
             edge_cost = weighted_edge_cost(edge_weights, node, neighbour, distance)
-            turn_cost = bend_cost if incoming is not None and direction is not None and not same_direction(incoming, direction) else 0.0
+            turn_cost = bend_cost if incoming is not None and direction is not None and not straight else 0.0
+            if policy.weight_mm and not straight and not label.run[2] and physical_length >= 1:
+                turn_cost += policy.internal_penalty(label.run[1])
             push(neighbour, node, run, cost + edge_cost + turn_cost, index)
 
     if best_index is None:

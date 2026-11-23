@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Callable, Sequence
 
+from .controls import SPACING_SLIDERS
 from .dropdown import DropdownOption, DropdownState, draw_dropdown, dropdown_bounds
 
 
@@ -72,6 +73,7 @@ class SolverCard:
     crossing_max: float
     dropdowns: tuple["SolverDropdown", ...] = ()
     detail: str | None = None
+    spacing_controls: tuple[tuple[str, float], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -228,6 +230,7 @@ def draw_sidebar(
 
     yellow_penalty = view.auto_placement.yellow_placement_penalty
     slider_row_height = 34 if yellow_penalty is not None else 0
+    slider_row_height += 30 * len(view.solver.spacing_controls)
     solver_card = pygame.Rect(15, 280, card_width, 270 + slider_row_height)
     pygame.draw.rect(screen, colors.card, solver_card, border_radius=6)
     screen.blit(fonts.bold.render("ROUTING PATH SOLVER", True, colors.text), (text_x, 290))
@@ -261,6 +264,14 @@ def draw_sidebar(
         draw_weight_slider(
             screen, fonts.small, text_x, 550, canvas_left - 70, "Yellow placement penalty",
             value, 0, maximum, colors.warning, "yellow_placement_penalty", " mm", True,
+        )
+
+    for index, (name, value) in enumerate(view.solver.spacing_controls):
+        slider = SPACING_SLIDERS[name]
+        draw_weight_slider(
+            screen, fonts.small, text_x, 550 + 30 * index, canvas_left - 70,
+            slider.label, value, slider.minimum, slider.maximum, colors.warning, name,
+            slider.suffix, slider.integer,
         )
 
     status_y = 560 + slider_row_height

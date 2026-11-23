@@ -117,6 +117,8 @@ class DemoRoutingController:
             machine_clearance_soft_margin_mm=a.demo_config.machine_clearance_soft_margin_mm,
             overlap_block_weight=a.demo_config.overlap_block_weight,
             min_piece_factor=a.min_piece_factor,
+            spacing_weight_mm=a.workbench_state.sal.spacing_weight_mm,
+            spacing_decay=a.workbench_state.sal.spacing_decay,
             heuristic_mode=a.heuristic_mode_idx,
             routing_strategy=a.routing_strategy_idx,
         )

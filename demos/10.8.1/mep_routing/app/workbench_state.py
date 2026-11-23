@@ -64,6 +64,8 @@ class SalWorkbenchState:
     room_start_mode_idx: int = 0
     weight_mode_idx: int = 0
     show_placement_mask: bool = False
+    spacing_weight_mm: int = 500
+    spacing_decay: float = 3.0
 
 
 @dataclass

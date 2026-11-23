@@ -1,6 +1,21 @@
 from __future__ import annotations
 
 import math
+from typing import NamedTuple
+
+
+class SpacingSlider(NamedTuple):
+    label: str
+    minimum: float
+    maximum: float
+    suffix: str
+    integer: bool
+
+
+SPACING_SLIDERS = {
+    "spacing_weight_mm": SpacingSlider("Spacing W", 0, 4000, " mm", True),
+    "spacing_decay": SpacingSlider("Decay k", 0.1, 10.0, "", False),
+}
 
 
 _WEIGHT_SLIDER_KNOB_RADIUS = 8

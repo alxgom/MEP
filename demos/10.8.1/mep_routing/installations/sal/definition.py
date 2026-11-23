@@ -45,6 +45,7 @@ SAL_SEARCH_BACKEND_LABELS = (
     "Line graph L(G) GBFS",
     "State A* (hard min pieces)",
     "Line graph A* (hard min pieces)",
+    "State A* (soft spacing)",
 )
 
 SAL_HEURISTIC_MODE_LABELS = (

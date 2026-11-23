@@ -17,7 +17,7 @@ import sys
 from time import perf_counter
 
 
-def benchmark(cases=1, repeats=3):
+def benchmark(cases=1, repeats=3, spacing_pair=False):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     with redirect_stdout(io.StringIO()):
         import main as demo
@@ -38,6 +38,8 @@ def benchmark(cases=1, repeats=3):
     poses = ((0, 0, 0), (100, 0, 0), (-100, 0, 0), (0, 100, 0), (0, -100, 0), (0, 0, 90))
     backends = (SearchBackend.STATE_ASTAR, SearchBackend.LINE_GRAPH_ASTAR,
                 SearchBackend.STATE_ASTAR_MIN_PIECES, SearchBackend.LINE_GRAPH_ASTAR_MIN_PIECES)
+    if spacing_pair:
+        backends = (SearchBackend.STATE_ASTAR_MIN_PIECES, SearchBackend.STATE_ASTAR_SOFT_SPACING)
     samples = []
     try:
         for case in range(min(cases, len(demo.REAL_DWELLING_SCENARIOS) or 1)):
@@ -90,6 +92,9 @@ def benchmark(cases=1, repeats=3):
     machine = demo.SAL_INSTALLATION.default_machine
     return {"python": platform.python_version(), "platform": platform.platform(),
             "graph": demo.demo_config.graph_types[demo.graph_type_idx],
+            "spacing_weight_mm": demo.workbench_state.sal.spacing_weight_mm,
+            "spacing_decay": demo.workbench_state.sal.spacing_decay,
+            "heuristic": demo.demo_config.heuristic_modes[demo.heuristic_mode_idx],
             "min_piece_factor": demo.min_piece_factor,
             "diameters_mm": [machine.small_duct_diameter_mm, machine.large_duct_diameter_mm],
             "repeats": repeats, "summary": summaries, "samples": samples}
@@ -99,11 +104,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cases", type=int, default=1)
     parser.add_argument("--repeats", type=int, default=3)
+    parser.add_argument("--spacing-pair", action="store_true", help="Compare hard minimums with live SAL soft spacing")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     if args.cases < 1 or args.repeats < 1:
         parser.error("cases and repeats must be positive")
-    result = benchmark(args.cases, args.repeats)
+    result = benchmark(args.cases, args.repeats, args.spacing_pair)
     if args.output:
         args.output.write_text(json.dumps(result, indent=2), encoding="utf-8")
     print(json.dumps(result["summary"], indent=2))

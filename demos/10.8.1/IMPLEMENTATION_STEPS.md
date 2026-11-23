@@ -1053,6 +1053,9 @@ Before each commit:
 
 - The dashed SAL outline now includes both directions for each small inlet. The physical-fit check requires one direction per inlet. Headless Pygame verified that the outline covers all ten SAL grid access points at 90°. All 624 tests passed.
 
+- Added the selectable SAL State A* (soft spacing) backend and adjustable W and k controls. The hard centerline minima apply to both backends. The soft solver charges completed internal runs below three diameters. Slider release solves the current pose; solution logs restore both parameters.
+- Verified dropdown selection, drag/release, reset, and W=0 geometry parity in headless Pygame on A_A1_P00_V01. All 631 tests passed. The whole-scene benchmark (`benchmarks/benchmark_sal_min_pieces.py --spacing-pair --cases 8 --repeats 3`) measured 144 warm solves per backend, including blocked scenes. Soft spacing (500 mm, k=3) had median/p95/max 73/156/251 ms, with three solves above 200 ms at the same six-permutation pose. The hard baseline measured 72/143/192 ms. Both completed 29 of 48 poses without hard-minimum violations in the returned routes.
+
 - Decide later whether collision policy remains top-level `COLLISIONS` or moves under a shared domain area.
 - Decide later whether Demo 10.8.1 should move to a standalone folder such as `Documents/interactive-routing-app`.
 - Obtain concrete Cli/Coc/San behavior only when ready to merge those demos.

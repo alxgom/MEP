@@ -21,7 +21,7 @@ from .events import (
     move_panel_interaction,
 )
 from .installation_projection import active_capabilities
-from .controls import dwelling_selector_bounds, weight_slider_hit
+from .controls import SPACING_SLIDERS, dwelling_selector_bounds, weight_slider_hit
 from .installation_header import (
     activate_installation, installation_header_hit, reorder_installation_at_x,
     toggle_installation,
@@ -247,6 +247,8 @@ class WorkbenchEventAdapter:
         controls = a.canvas_ui.controls
         panel_hit = PanelHit(
             help_card=help_card,
+            spacing_slider=next((n for n in SPACING_SLIDERS if weight_slider_hit(getattr(controls, n), pos)), None),
+            spacing_reset=next((n for n in SPACING_SLIDERS if getattr(controls, n + "_reset").collidepoint(pos)), None),
             min_piece_slider=controls.min_piece.collidepoint(pos),
             min_piece_reset=controls.min_piece_reset.collidepoint(pos),
             bend_slider=controls.bend.collidepoint(pos),
@@ -256,7 +258,7 @@ class WorkbenchEventAdapter:
             yellow_placement_penalty_slider=weight_slider_hit(controls.yellow_placement_penalty, pos),
             yellow_placement_penalty_reset=controls.yellow_placement_penalty_reset.collidepoint(pos),
         )
-        occupied = any((panel_hit.help_card, panel_hit.min_piece_slider, panel_hit.min_piece_reset, panel_hit.bend_slider,
+        occupied = any((panel_hit.spacing_slider, panel_hit.spacing_reset, panel_hit.help_card, panel_hit.min_piece_slider, panel_hit.min_piece_reset, panel_hit.bend_slider,
                         panel_hit.bend_reset, panel_hit.crossing_slider, panel_hit.crossing_reset,
                         panel_hit.yellow_placement_penalty_slider, panel_hit.yellow_placement_penalty_reset))
         if not occupied:
@@ -315,6 +317,9 @@ class WorkbenchEventAdapter:
                 a.observation.set_transient_message("Routing weights are not available here")
                 return
             name, x = command.value
+            if name in SPACING_SLIDERS:
+                a.commands.set_spacing_from_slider_x(name, x)
+                return
             if name == "yellow_placement_penalty":
                 a.commands.set_yellow_placement_penalty_from_slider_x(x)
                 return
@@ -323,6 +328,12 @@ class WorkbenchEventAdapter:
         elif command.name == "reset_slider":
             if not active_capabilities(a).routing_weights:
                 a.observation.set_transient_message("Routing weights are not available here")
+                return
+            if command.value in SPACING_SLIDERS:
+                state = a.workbench_state.sal
+                setattr(state, command.value, getattr(type(state), command.value))
+                self._solve()
+                self._record()
                 return
             if command.value == "yellow_placement_penalty":
                 a.workbench_state.cli.yellow_placement_penalty_mm = 0
@@ -426,6 +437,10 @@ class WorkbenchEventAdapter:
             s.installation_drag_enabled, s.installation_drag_position = False, None
             self._update_header_cursor(event.pos)
             return
+        if event.button == 1 and s.panel_interaction.active_slider in SPACING_SLIDERS:
+            a.commands.set_spacing_from_slider_x(s.panel_interaction.active_slider, event.pos[0])
+            self._solve()
+            self._record()
         if event.button == 1 and s.panel_interaction.active_slider == "yellow_placement_penalty":
             a.commands.set_yellow_placement_penalty_from_slider_x(event.pos[0])
             s.needs_auto_placement = True
@@ -456,6 +471,9 @@ class WorkbenchEventAdapter:
         s.panel_interaction = panel.state
         if panel.commands:
             name, x = panel.commands[0].value
+            if name in SPACING_SLIDERS:
+                a.commands.set_spacing_from_slider_x(name, x)
+                return
             if name == "yellow_placement_penalty":
                 a.commands.set_yellow_placement_penalty_from_slider_x(x)
                 return

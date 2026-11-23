@@ -61,6 +61,14 @@ Baseline routers use these thresholds for post-route warnings and scoring. Hard
 routers also enforce them during search. Lengths are centerline measurements;
 there are no fitting deductions or later sanitization in this experiment.
 
+The **State A* (soft spacing)** router enforces the same hard minima. On each
+completed internal centerline run it applies a shifted exponential between the
+internal minimum and three duct diameters. Endpoint pieces use only their hard
+minimum. The SAL sliders set the maximum charge W in equivalent mm (default
+500) and the decay k (default 3). Release the slider to solve the current pose.
+W = 0 reproduces hard-minimum routing. When the internal minimum reaches 3D
+the preference is already satisfied.
+
 ### Sal strategies
 
 | Strategy | Mechanism and reason |

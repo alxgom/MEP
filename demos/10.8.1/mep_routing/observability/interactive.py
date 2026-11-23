@@ -152,6 +152,8 @@ class InteractiveObservationController:
                 "active": a.installation_header_state.active,
             },
             "installation_configs": {
+                "sal": {"spacing_weight_mm": a.workbench_state.sal.spacing_weight_mm,
+                        "spacing_decay": a.workbench_state.sal.spacing_decay},
                 "cli": {
                     "machine": tuple(map(float, cli_pose.as_tuple())),
                     "machine_key": a.installation_ui_session.selected_keys["cli"],
@@ -235,6 +237,9 @@ class InteractiveObservationController:
                 enabled=frozenset(header.get("enabled", a.installation_header_state.enabled)),
                 active=header.get("active", a.installation_header_state.active),
             )
+        sal_saved = state.get("installation_configs", {}).get("sal", {})
+        a.workbench_state.sal.spacing_weight_mm = sal_saved.get("spacing_weight_mm", 500)
+        a.workbench_state.sal.spacing_decay = sal_saved.get("spacing_decay", 3.0)
         cli_saved = state.get("installation_configs", {}).get("cli")
         if cli_saved:
             cli_pose = a.workbench_state.installation("cli").pose

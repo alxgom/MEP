@@ -11,8 +11,11 @@ def test_search_backend_keeps_the_existing_selector_indices():
     assert coerce_search_backend(0) is SearchBackend.STATE_ASTAR
     assert coerce_search_backend(1) is SearchBackend.LINE_GRAPH_ASTAR
     assert coerce_search_backend(2) is SearchBackend.LINE_GRAPH_GBFS
+    assert coerce_search_backend(3) is SearchBackend.STATE_ASTAR_MIN_PIECES
+    assert coerce_search_backend(4) is SearchBackend.LINE_GRAPH_ASTAR_MIN_PIECES
+    assert coerce_search_backend(5) is SearchBackend.STATE_ASTAR_SOFT_SPACING
     with pytest.raises(ValueError):
-        coerce_search_backend(5)
+        coerce_search_backend(6)
 
 
 @pytest.mark.parametrize(

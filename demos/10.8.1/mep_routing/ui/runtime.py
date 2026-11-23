@@ -135,6 +135,10 @@ class CanvasControlRects:
     crossing_reset: pygame.Rect = field(default_factory=lambda: pygame.Rect(0, 0, 1, 1))
     yellow_placement_penalty: pygame.Rect = field(default_factory=lambda: pygame.Rect(0, 0, 0, 0))
     yellow_placement_penalty_reset: pygame.Rect = field(default_factory=lambda: pygame.Rect(0, 0, 0, 0))
+    spacing_weight_mm: pygame.Rect = field(default_factory=lambda: pygame.Rect(0, 0, 0, 0))
+    spacing_weight_mm_reset: pygame.Rect = field(default_factory=lambda: pygame.Rect(0, 0, 0, 0))
+    spacing_decay: pygame.Rect = field(default_factory=lambda: pygame.Rect(0, 0, 0, 0))
+    spacing_decay_reset: pygame.Rect = field(default_factory=lambda: pygame.Rect(0, 0, 0, 0))
     terminal_tools: dict = field(default_factory=dict)
 
 

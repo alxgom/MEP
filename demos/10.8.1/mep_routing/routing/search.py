@@ -18,9 +18,11 @@ class SearchBackend(IntEnum):
     STATE_ASTAR_MIN_PIECES = 3
     LINE_GRAPH_ASTAR_MIN_PIECES = 4
 
+    STATE_ASTAR_SOFT_SPACING = 5
+
     @property
     def enforces_min_pieces(self):
-        return self in (self.STATE_ASTAR_MIN_PIECES, self.LINE_GRAPH_ASTAR_MIN_PIECES)
+        return self in (self.STATE_ASTAR_MIN_PIECES, self.LINE_GRAPH_ASTAR_MIN_PIECES, self.STATE_ASTAR_SOFT_SPACING)
 
 
 def coerce_search_backend(backend):

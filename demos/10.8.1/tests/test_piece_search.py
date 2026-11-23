@@ -114,6 +114,26 @@ def test_fractional_threshold_is_not_rounded_down(backend):
     assert solve(backend, env, [0], 1, endpoint=94.5, internal=189)[0] is None
 
 
+def test_soft_spacing_selects_longer_run_and_respects_weight_and_decay():
+    env = graph(
+        [(0, 0), (20, 0), (0, 20), (20, 20), (25, 20), (30, 20), (30, 40)],
+        [(0, 1), (1, 3), (0, 2), (2, 3), (3, 4), (4, 5), (5, 6)],
+    )
+    def route(weight, decay):
+        return run_super_sink_search(
+            SearchBackend.STATE_ASTAR_SOFT_SPACING, env, [0], ["p"],
+            {"p": [{"pin": "p", "node_idx": 6, "in_dir": "N"}]}, 0,
+            piece_policy=PieceLengthPolicy(5, 5, preferred_mm=25, weight_mm=weight, decay=decay),
+            edge_weights={(0, 2): 25}, heuristic_mode=1,
+        )[0]
+    assert route(0, 3)[1] == 1
+    assert route(100, 3)[1] == 2
+    assert route(100, 20)[1] == 1
+    p = PieceLengthPolicy(5, 5, preferred_mm=25, weight_mm=100)
+    assert p.internal_penalty(5) == pytest.approx(100)
+    assert p.internal_penalty(25) == 0
+
+
 def test_length_saturates_and_validation_rejects_invalid_policy_values():
     policy = PieceLengthPolicy(84, 168)
     run = policy.advance((None, 0, True), "E", 100)

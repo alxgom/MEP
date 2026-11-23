@@ -25,6 +25,8 @@ class SalSolverSettings:
     min_piece_factor: float
     heuristic_mode: int
     routing_strategy: int
+    spacing_weight_mm: float = 500.0
+    spacing_decay: float = 3.0
 
     def policy(self) -> SalSolverPolicy:
         return SalSolverPolicy(
@@ -104,8 +106,13 @@ class SalApplicationAdapter:
                              frozenset((kwargs.get("edge_weights") or {}).items()))
                 if cache_key in search_cache:
                     return search_cache[cache_key]
-                minimum = self.hooks.route_diameter(route_name) * policy.min_piece_factor
-                kwargs["piece_policy"] = PieceLengthPolicy(minimum, 2 * minimum, route_name)
+                diameter = self.hooks.route_diameter(route_name)
+                minimum = diameter * policy.min_piece_factor
+                soft = self.hooks.search_backend == SearchBackend.STATE_ASTAR_SOFT_SPACING
+                kwargs["piece_policy"] = PieceLengthPolicy(
+                    minimum, 2 * minimum, route_name, preferred_mm=3 * diameter if soft else 0,
+                    weight_mm=self.settings.spacing_weight_mm if soft else 0, decay=self.settings.spacing_decay,
+                )
                 if route_name == route_plan.shaft_route:
                     kwargs["source_segments"] = {
                         int(node): self.hooks.route_segments_from_path(route_plan, route_name, [int(node)])

@@ -316,6 +316,8 @@ class PanelHit:
     canvas_tool: str | None = None
     solution_log_action: int | str | None = None
     terminal_tool_action: str | None = None
+    spacing_slider: str | None = None
+    spacing_reset: str | None = None
     yellow_placement_penalty_slider: bool = False
     yellow_placement_penalty_reset: bool = False
 
@@ -364,6 +366,13 @@ def begin_panel_interaction(
         )
     if hit.crossing_reset:
         return PanelInteractionTransition(state, (PanelCommand("reset_slider", "crossing"),))
+    if hit.spacing_slider:
+        return PanelInteractionTransition(
+            replace(state, active_slider=hit.spacing_slider),
+            (PanelCommand("set_slider", (hit.spacing_slider, screen_x)),),
+        )
+    if hit.spacing_reset:
+        return PanelInteractionTransition(state, (PanelCommand("reset_slider", hit.spacing_reset),))
     if hit.yellow_placement_penalty_slider:
         name = "yellow_placement_penalty"
         return PanelInteractionTransition(

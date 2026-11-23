@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from .controls import SPACING_SLIDERS
 from .events import RoutingKeyTransition, routing_key_transition
 
 
@@ -57,6 +58,13 @@ class WorkbenchCommandController:
     def reset_minimum_segment_length(self):
         if self.app.installation_header_state.active == "cli":
             self.app.workbench_state.cli.minimum_segment_length_factor = 1.0
+
+    def set_spacing_from_slider_x(self, name, x):
+        a = self.app
+        state = a.workbench_state.sal
+        slider = SPACING_SLIDERS[name]
+        value = a.canvas_ui.slider_value(name, x, slider.minimum, slider.maximum, getattr(state, name))
+        setattr(state, name, round(value) if slider.integer else round(value, 1))
 
     def set_yellow_placement_penalty_from_slider_x(self, x):
         a = self.app

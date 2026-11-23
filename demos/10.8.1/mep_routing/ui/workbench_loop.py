@@ -8,6 +8,8 @@ import pygame
 
 from mep_routing.installations.cli.placement_mask import cell_center_product_candidates
 
+from mep_routing.routing.search import SearchBackend
+from .controls import SPACING_SLIDERS
 from .canvas import CanvasFonts, CanvasRenderHooks, draw_canvas_scene
 from .frame import (
     CanvasFrameCallbacks, CanvasFramePalette, CanvasFrameState, SidebarFrameState,
@@ -212,6 +214,8 @@ def _render(app, screen, clock, fonts, state):
     solver_dropdowns = app.ui_facade.solver_dropdowns()
     available = app.installation_ui_session.installations[active].runtime_available
     cli_state = app.workbench_state.cli
+    show_spacing = (active == "sal" and active_view.can("routing_weights")
+                    and app.router_backend_idx == SearchBackend.STATE_ASTAR_SOFT_SPACING)
     solver_detail = None
     placement_weights_label = None
     if active == "cli":
@@ -275,6 +279,8 @@ def _render(app, screen, clock, fonts, state):
         ),
         solver_dropdowns=solver_dropdowns,
         solver_detail=solver_detail,
+        spacing_controls=tuple((name, getattr(app.workbench_state.sal, name)) for name in SPACING_SLIDERS)
+        if show_spacing else (),
         placement_heatmap_label=(
             ("Body + supply turn [V]" if placement_mask is not None else "Unavailable [V]" if cli_heatmap else "Off · [V] Placement")
             if active == "cli" else "Not available" if active == "coc" else
@@ -293,6 +299,10 @@ def _render(app, screen, clock, fonts, state):
             if virtual_placement else None
         ),
     ))
+    if not show_spacing:
+        for name in SPACING_SLIDERS:
+            setattr(app.canvas_ui.controls, name, pygame.Rect(0, 0, 0, 0))
+            setattr(app.canvas_ui.controls, name + "_reset", pygame.Rect(0, 0, 0, 0))
     if not virtual_placement:
         app.canvas_ui.controls.yellow_placement_penalty = pygame.Rect(0, 0, 0, 0)
         app.canvas_ui.controls.yellow_placement_penalty_reset = pygame.Rect(0, 0, 0, 0)
