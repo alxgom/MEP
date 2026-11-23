@@ -250,7 +250,7 @@ SALUBRIDAD_PARAMETERS = (
     ),
     ConfigParameter(
         key="SALUBRIDAD.HEURISTIC.DUCTS.MIN_PIECE_FACTOR_DEFAULT",
-        default=1.05,
+        default=0.65,
         reason="heuristic",
         description="Default factor used to warn and score minimum physical duct piece length.",
         also_affects=("solver",),

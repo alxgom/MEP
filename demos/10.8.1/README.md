@@ -136,7 +136,7 @@ The interactive ranges are:
 
 | Name | Value | Use |
 | --- | ---: | --- |
-| `MIN_PIECE_FACTOR_DEFAULT` | `1.05` | Default short-piece factor matching routing-core local config. |
+| `MIN_PIECE_FACTOR_DEFAULT` | `0.65` | SAL endpoint factor. Internal runs use twice this factor. |
 | `MIN_PIECE_FACTOR_MIN` | `0.50` | Minimum slider value. |
 | `MIN_PIECE_FACTOR_MAX` | `2.00` | Maximum slider value. |
 | Zoom range | `0.5x` to `6.0x` | Canvas zoom clamp. |
@@ -162,7 +162,7 @@ terminal segment minimum = diameter * factor
 internal segment minimum = diameter * 2.0 * factor
 ```
 
-The default factor is `1.05`, matching `FACTOR_CONDUCTO_MINIMA_LONGITUD` in the local routing-core config. The sidebar slider sweeps this factor from `0.50` to `2.00`.
+The SAL demo defaults to a factor of `0.65`, giving internal runs a minimum of 1.3 duct diameters. The sidebar slider sweeps this factor from `0.50` to `2.00`.
 
 The baseline backends handle short pieces post-route, matching routing-core's current validation phase. The demo merges consecutive collinear graph edges into physical duct pieces before counting, so the metric is not inflated by grid discretization. The count contributes to `Total Cost Score` and is shown as `Short Pieces` in the KPI card. The experimental hard-minimum backends below enforce the same centerline criteria during search.
 
@@ -172,7 +172,7 @@ With Sal active, select `First Fit` and choose either `State A* (hard min pieces
 
 Both experiments accumulate physical length until a direction change, reject a turn that closes a short piece, and use the smaller endpoint minimum at the start/end. Length saturates at the largest relevant minimum; only nondominated cost/length arrivals are retained per state. State A* groups arrivals by node/direction, while line-graph A* also retains the incoming directed edge. Physical machine stubs, snap adapters and shaft-entry segments participate in the checks. These are centerline experiments, not fitting or fabrication-length checks, and no later sanitization is performed.
 
-Thresholds follow the current machine catalog and `Min pieces factor` slider. The checked-in Ozeo Flat now has 80 mm small ducts and 125 mm large ducts: at factor 1.05, endpoint/internal minima are 84/168 mm and 131.25/262.5 mm respectively. Some older dimension tables in this README describe an earlier machine baseline; the catalog is authoritative.
+Thresholds follow the current machine catalog and `Min pieces factor` slider. The checked-in Ozeo Flat now has 80 mm small ducts and 125 mm large ducts: at factor 0.65, endpoint/internal minima are 52/104 mm and 81.25/162.5 mm respectively. Some older dimension tables in this README describe an earlier machine baseline; the catalog is authoritative.
 
 Sequential and negotiated strategies use these backends. Min-cost-flow combinations explicitly report unsupported because flow stages bypass the selected A* backend. A failed search/order reports blocked; it does not establish that every possible joint installation configuration is infeasible. There is no automatic relaxation, new grid discretization or fixed time cutoff.
 

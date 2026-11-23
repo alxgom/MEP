@@ -54,7 +54,7 @@ The existing **Min pieces factor** slider sets:
 ```text
 endpoint minimum = duct diameter * factor
 internal minimum = duct diameter * 2 * factor
-factor range = 0.50–2.00; default = 1.05
+factor range = 0.50–2.00; default = 0.65 (internal minimum = 1.30 diameters)
 ```
 
 Baseline routers use these thresholds for post-route warnings and scoring. Hard
