@@ -6,6 +6,7 @@ from dataclasses import replace
 
 from .runtime import RoutingObservationRuntime
 from .session import RoutingHistory
+from mep_routing.config.defaults_sal import SAL_SPACING_DECAY, SAL_SPACING_WEIGHT_MAX_MM, SAL_SPACING_WEIGHT_MM
 from .snapshots import restored_snapshot_state
 from ..ui.solution_logs import DEFAULT_BEST_METRICS, metric_value_for_log, solution_kpis
 
@@ -238,8 +239,10 @@ class InteractiveObservationController:
                 active=header.get("active", a.installation_header_state.active),
             )
         sal_saved = state.get("installation_configs", {}).get("sal", {})
-        a.workbench_state.sal.spacing_weight_mm = sal_saved.get("spacing_weight_mm", 500)
-        a.workbench_state.sal.spacing_decay = sal_saved.get("spacing_decay", 3.0)
+        a.workbench_state.sal.spacing_weight_mm = min(
+            sal_saved.get("spacing_weight_mm", SAL_SPACING_WEIGHT_MM), SAL_SPACING_WEIGHT_MAX_MM,
+        )
+        a.workbench_state.sal.spacing_decay = sal_saved.get("spacing_decay", SAL_SPACING_DECAY)
         cli_saved = state.get("installation_configs", {}).get("cli")
         if cli_saved:
             cli_pose = a.workbench_state.installation("cli").pose

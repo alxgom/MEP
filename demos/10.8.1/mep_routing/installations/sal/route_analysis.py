@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from mep_routing.config.defaults_sal import SAL_SPACING_DIAMETERS
 from mep_routing.routing.metrics import merged_route_piece_lengths
 from mep_routing.routing.piece_search import PieceLengthPolicy
 from mep_routing.routing import (
@@ -55,7 +56,7 @@ class SalRouteAnalysis:
             diameter = self.route_diameter(name)
             policy = PieceLengthPolicy(
                 self.min_piece_length(name, terminal_segment=True), self.min_piece_length(name),
-                preferred_mm=3 * diameter, weight_mm=weight_mm, decay=decay,
+                preferred_mm=SAL_SPACING_DIAMETERS * diameter, weight_mm=weight_mm, decay=decay,
             )
             pieces = merged_route_piece_lengths(name, segments, include_diagonal=self.include_diagonal)
             for length in pieces[1:-1]:

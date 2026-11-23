@@ -63,11 +63,13 @@ there are no fitting deductions or later sanitization in this experiment.
 
 The **State A* (soft spacing)** router enforces the same hard minima. On each
 completed internal centerline run it applies a shifted exponential between the
-internal minimum and three duct diameters. Endpoint pieces use only their hard
-minimum. The SAL sliders set the maximum charge W in equivalent mm (default
-500) and the decay k (default 3). Dragging either slider solves the latest value once per frame. The sidebar shows the number of internal runs below 3D and their summed spacing penalty in equivalent mm.
-W = 0 reproduces hard-minimum routing. When the internal minimum reaches 3D
-the preference is already satisfied.
+internal minimum and five duct diameters. Endpoint pieces use only their hard
+minimum. The W slider sets the maximum charge per internal run from 0 to
+200 equivalent mm (default 100). Decay k is dimensionless (default 5).
+At the default hard minimum of 1.3D, the penalty at 3D is about 9.5 mm.
+Dragging either slider solves the latest value once per frame. The sidebar
+shows the number of internal runs below 5D and their summed spacing penalty.
+W = 0 reproduces hard-minimum routing.
 
 ### Sal strategies
 

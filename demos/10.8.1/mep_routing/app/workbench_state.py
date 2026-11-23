@@ -9,6 +9,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
+from mep_routing.config.defaults_sal import SAL_SPACING_DECAY, SAL_SPACING_WEIGHT_MM
+
 
 @dataclass
 class MachinePose:
@@ -64,8 +66,8 @@ class SalWorkbenchState:
     room_start_mode_idx: int = 0
     weight_mode_idx: int = 0
     show_placement_mask: bool = False
-    spacing_weight_mm: int = 500
-    spacing_decay: float = 3.0
+    spacing_weight_mm: int = SAL_SPACING_WEIGHT_MM
+    spacing_decay: float = SAL_SPACING_DECAY
 
 
 @dataclass

@@ -8,6 +8,12 @@ from .schema import ConfigCatalog, ConfigParameter
 DWELLING_EXPORT_ROOT = Path.home() / "Documents" / "Dwelling-export"
 
 
+SAL_SPACING_DIAMETERS = 5
+SAL_SPACING_WEIGHT_MM = 100
+SAL_SPACING_WEIGHT_MAX_MM = 200
+SAL_SPACING_DECAY = 5.0
+
+
 SALUBRIDAD_PARAMETERS = (
     ConfigParameter(
         key="DOMAIN.SOLVER.GRAPH.CELL_MIN_AREA_MM2",

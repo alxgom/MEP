@@ -21,6 +21,7 @@ def benchmark(cases=1, repeats=3, spacing_pair=False):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     with redirect_stdout(io.StringIO()):
         import main as demo
+    from mep_routing.config.defaults_sal import SAL_SPACING_DIAMETERS
     from mep_routing.routing import piece_search
     from mep_routing.routing.search import SearchBackend
 
@@ -92,6 +93,7 @@ def benchmark(cases=1, repeats=3, spacing_pair=False):
     machine = demo.SAL_INSTALLATION.default_machine
     return {"python": platform.python_version(), "platform": platform.platform(),
             "graph": demo.demo_config.graph_types[demo.graph_type_idx],
+            "spacing_diameters": SAL_SPACING_DIAMETERS,
             "spacing_weight_mm": demo.workbench_state.sal.spacing_weight_mm,
             "spacing_decay": demo.workbench_state.sal.spacing_decay,
             "heuristic": demo.demo_config.heuristic_modes[demo.heuristic_mode_idx],

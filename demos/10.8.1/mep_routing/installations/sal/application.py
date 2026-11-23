@@ -5,6 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Callable
 
+from mep_routing.config.defaults_sal import SAL_SPACING_DECAY, SAL_SPACING_DIAMETERS, SAL_SPACING_WEIGHT_MM
+
 from .controller import SalRoutingControllerContext, SalRoutingResult, solve_routing
 from .flow_runtime import SalFlowRuntime
 from .policy import SalSolverPolicy
@@ -25,8 +27,8 @@ class SalSolverSettings:
     min_piece_factor: float
     heuristic_mode: int
     routing_strategy: int
-    spacing_weight_mm: float = 500.0
-    spacing_decay: float = 3.0
+    spacing_weight_mm: float = SAL_SPACING_WEIGHT_MM
+    spacing_decay: float = SAL_SPACING_DECAY
 
     def policy(self) -> SalSolverPolicy:
         return SalSolverPolicy(
@@ -110,7 +112,7 @@ class SalApplicationAdapter:
                 minimum = diameter * policy.min_piece_factor
                 soft = self.hooks.search_backend == SearchBackend.STATE_ASTAR_SOFT_SPACING
                 kwargs["piece_policy"] = PieceLengthPolicy(
-                    minimum, 2 * minimum, route_name, preferred_mm=3 * diameter if soft else 0,
+                    minimum, 2 * minimum, route_name, preferred_mm=SAL_SPACING_DIAMETERS * diameter if soft else 0,
                     weight_mm=self.settings.spacing_weight_mm if soft else 0, decay=self.settings.spacing_decay,
                 )
                 if route_name == route_plan.shaft_route:

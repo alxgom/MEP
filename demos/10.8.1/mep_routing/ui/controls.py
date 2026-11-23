@@ -3,6 +3,8 @@ from __future__ import annotations
 import math
 from typing import NamedTuple
 
+from mep_routing.config.defaults_sal import SAL_SPACING_WEIGHT_MAX_MM
+
 
 class SpacingSlider(NamedTuple):
     label: str
@@ -13,7 +15,7 @@ class SpacingSlider(NamedTuple):
 
 
 SPACING_SLIDERS = {
-    "spacing_weight_mm": SpacingSlider("Spacing W", 0, 4000, " mm", True),
+    "spacing_weight_mm": SpacingSlider("Spacing W", 0, SAL_SPACING_WEIGHT_MAX_MM, " mm", True),
     "spacing_decay": SpacingSlider("Decay k", 0.1, 10.0, "", False),
 }
 

@@ -8,6 +8,7 @@ import pygame
 
 from mep_routing.installations.cli.placement_mask import cell_center_product_candidates
 
+from mep_routing.config.defaults_sal import SAL_SPACING_DIAMETERS
 from mep_routing.routing.search import SearchBackend
 from .controls import SPACING_SLIDERS
 from .canvas import CanvasFonts, CanvasRenderHooks, draw_canvas_scene
@@ -224,7 +225,7 @@ def _render(app, screen, clock, fonts, state):
             count, penalty = app.routing_controller.route_analysis().spacing_summary(
                 active_view.routes, sal.spacing_weight_mm, sal.spacing_decay,
             )
-            spacing_detail = f"{count} below 3D | Spacing cost: {penalty:.1f} mm"
+            spacing_detail = f"{count} below {SAL_SPACING_DIAMETERS}D | Spacing cost: {penalty:.1f} mm"
     solver_detail = None
     placement_weights_label = None
     if active == "cli":
