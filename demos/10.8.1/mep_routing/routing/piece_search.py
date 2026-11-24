@@ -26,6 +26,7 @@ class PieceLengthPolicy:
     weight_mm: float = 0.0
     decay: float = 3.0
     cap_mm: float = field(init=False)
+    first_cap_mm: float = field(init=False)
 
     def __post_init__(self):
         if any(not math.isfinite(value) or value < 0 for value in (
@@ -36,6 +37,9 @@ class PieceLengthPolicy:
             raise ValueError("spacing decay must be finite and positive")
         cap = max(self.endpoint_min_mm, self.internal_min_mm, self.preferred_mm if self.weight_mm else 0)
         object.__setattr__(self, "cap_mm", cap)
+        # A zero attained length denotes an empty run. Preserve that distinction
+        # when the configured endpoint minimum is zero.
+        object.__setattr__(self, "first_cap_mm", self.endpoint_min_mm or cap)
 
     def internal_penalty(self, length):
         if length >= self.preferred_mm or self.preferred_mm <= self.internal_min_mm:
@@ -54,10 +58,9 @@ class PieceLengthPolicy:
         if length < 1.0:  # Match the existing physical-piece metric.
             return run
         _, achieved, first = run
-        if achieved == 0:
-            return direction, min(length, self.cap_mm), first
-        if straight:
-            return direction, min(achieved + length, self.cap_mm), first
+        if achieved == 0 or straight:
+            cap = self.first_cap_mm if first else self.cap_mm
+            return direction, min(achieved + length, cap), first
         minimum = self.endpoint_min_mm if first else self.internal_min_mm
         if achieved + 1e-7 < minimum:
             return None
@@ -200,21 +203,29 @@ def run_piece_length_astar(
 
     labels, frontiers, queue = [], {}, []
 
+    hard_minimum = max(policy.endpoint_min_mm, policy.internal_min_mm)
+    max_penalty = policy.weight_mm
+
+    def dominates(cost, length, other_cost, other_length):
+        if cost > other_cost:
+            return False
+        # Once both hard minima are met, the only possible benefit of extra
+        # straight length is a saving of at most W on the next closed piece.
+        return length >= other_length or (length >= hard_minimum and cost + max_penalty < other_cost)
+
     def push(node, previous, run, cost, parent):
         direction, length, first = run
         base = (previous if line_graph or not isinstance(direction, str) else -1, node, direction, first)
         frontier = frontiers.get(base, ())
-        # More achieved length and no greater cost permits every continuation
-        # of the weaker label, including endpoint acceptance.
         for index in frontier:
             old = labels[index]
-            if old.cost <= cost and old.run[1] >= length:
+            if dominates(old.cost, old.run[1], cost, length):
                 stats.dominated += 1
                 return
         retained = []
         for index in frontier:
             old = labels[index]
-            if cost <= old.cost and length >= old.run[1]:
+            if dominates(cost, length, old.cost, old.run[1]):
                 old.active = False
                 stats.dominated += 1
             else:

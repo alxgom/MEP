@@ -69,6 +69,10 @@ minimum. The W slider sets the maximum charge per internal run from 0 to
 At the default hard minimum of 1.3D, the penalty at 3D is about 9.5 mm.
 Dragging either slider solves the latest value once per frame. The sidebar
 shows the number of internal runs below 5D and their summed spacing penalty.
+The first piece saturates at its endpoint minimum when that minimum is positive.
+For two arrivals with the same search state, a shorter run satisfying both hard
+minima dominates a longer arrival whose extra cost exceeds W. The next piece
+closure is the only opportunity to recover that cost through improved spacing.
 W = 0 reproduces hard-minimum routing.
 
 ### Sal strategies

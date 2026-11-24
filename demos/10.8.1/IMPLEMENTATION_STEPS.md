@@ -1062,6 +1062,8 @@ Before each commit:
 
 - Calibrated the SAL soft-spacing experiment to five diameters with W = 100 equivalent mm (slider 0–200 mm) and k = 5. The hard internal minimum defaults to 1.3 diameters.
 
+- Added bounded-cost Pareto pruning and capped the first run at its positive endpoint minimum. Compared with 0040cb3 across eight dwellings and six poses per dwelling, all 144 warm comparisons matched route geometry and search costs. Expansions fell from 526,215 to 295,269. Whole-scene median/p95 went from 103/269 ms to 98/217 ms, with 12 and 13 solves respectively above 200 ms. All 637 tests passed.
+
 - Decide later whether collision policy remains top-level `COLLISIONS` or moves under a shared domain area.
 - Decide later whether Demo 10.8.1 should move to a standalone folder such as `Documents/interactive-routing-app`.
 - Obtain concrete Cli/Coc/San behavior only when ready to merge those demos.

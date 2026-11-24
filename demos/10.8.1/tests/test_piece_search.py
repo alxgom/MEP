@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from mep_routing.routing.metrics import count_route_short_pieces
+from mep_routing.routing.metrics import count_route_short_pieces, merged_route_piece_lengths
 from mep_routing.routing.piece_search import PieceLengthPolicy, PieceSearchStats
 from mep_routing.routing.search import SearchBackend, run_super_sink_search
 from mep_routing.routing.segments import route_segments_from_path
@@ -134,11 +134,19 @@ def test_soft_spacing_selects_longer_run_and_respects_weight_and_decay():
     assert p.internal_penalty(25) == 0
 
 
+def test_first_run_with_zero_endpoint_minimum_still_starts_an_internal_piece():
+    policy = PieceLengthPolicy(0, 10, preferred_mm=50, weight_mm=5)
+    first = policy.advance((None, 0, True), "E", 100)
+    internal = policy.advance(first, "N", 3)
+    assert internal == ("N", 3, False)
+    assert policy.advance(internal, "E", 40) is None
+
+
 def test_length_saturates_and_validation_rejects_invalid_policy_values():
     policy = PieceLengthPolicy(84, 168)
     run = policy.advance((None, 0, True), "E", 100)
     run = policy.advance(run, "E", 10000)
-    assert run == ("E", 168, True)
+    assert run == ("E", 84, True)
     assert policy.advance(run, "N", 200) == ("N", 168, False)
     for bad in (-1, float("nan"), float("inf")):
         with pytest.raises(ValueError):
@@ -155,7 +163,8 @@ def test_stats_measure_label_growth_without_changing_result(backend):
 
 
 @pytest.mark.parametrize("backend", BACKENDS)
-def test_cost_matches_exhaustive_materialized_routes_on_small_grids(backend):
+@pytest.mark.parametrize("max_penalty", [0, 1, 8])
+def test_cost_matches_exhaustive_materialized_routes_on_small_grids(backend, max_penalty):
     # Independent oracle: enumerate simple routes, then use the existing
     # physical-piece validator rather than the search's transition predicate.
     points = [(x, y) for y in (0, 7, 20) for x in (0, 7, 20)]
@@ -185,6 +194,11 @@ def test_cost_matches_exhaustive_materialized_routes_on_small_grids(backend):
             result += weights.get(tuple(sorted((left, right))), distance)
             result += 3 if incoming is not None and incoming != direction else 0
             incoming = direction
+        segments = route_segments_from_path("Room", path, env.nodes)
+        for length in merged_route_piece_lengths("Room", segments)[1:-1]:
+            if length < 30:
+                u = (length - 12) / 18
+                result += max_penalty * (math.exp(-3 * u) - math.exp(-3)) / (1 - math.exp(-3))
         return result + (3 if incoming != "E" else 0)
 
     rng = random.Random(181)
@@ -193,7 +207,7 @@ def test_cost_matches_exhaustive_materialized_routes_on_small_grids(backend):
         target = {"pin": "p", "node_idx": 8, "in_dir": "E", "out_dir": "W"}
         result = run_super_sink_search(
             backend, env, [0], ["p"], {"p": [target]}, 3,
-            piece_policy=PieceLengthPolicy(5, 12), edge_weights=weights,
+            piece_policy=PieceLengthPolicy(5, 12, preferred_mm=30, weight_mm=max_penalty), edge_weights=weights,
             heuristic_mode=1,
         )
         assert result[0] is not None
