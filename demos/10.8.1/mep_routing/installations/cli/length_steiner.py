@@ -2,11 +2,11 @@
 
 Weighted graph directions remain cost labels. Physical vectors and distances
 are independent feasibility labels, including the machine and grille adapters.
-Lengths saturate at the minimum; this bounds history distinctions, not total
+Lengths saturate at the active cutoff; this bounds history distinctions, not total
 memory. Terminal subsets still give exponential growth in the room count.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import cache
 import heapq
 import math
@@ -26,6 +26,8 @@ class LengthSteinerStats:
     fitting_weight: float = 0.0
     primary_cost: float | None = None
     search_cost: float | None = None
+    preferred_mm: float = 0.0
+    spacing_cost_mm: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -33,10 +35,31 @@ class TreeLengthPolicy:
     minimum_mm: float
     split_at_tees: bool = False
     reject_grille_backtracking: bool = False
+    preferred_mm: float = 0.0
+    weight_mm: float = 0.0
+    decay: float = 5.0
+    cap_mm: float = field(init=False)
 
     def __post_init__(self):
         if not math.isfinite(self.minimum_mm) or self.minimum_mm <= 0:
             raise ValueError("minimum length must be finite and positive")
+
+        if not all(math.isfinite(value) and value >= 0 for value in (self.preferred_mm, self.weight_mm)):
+            raise ValueError("spacing length and weight must be finite and nonnegative")
+        if not math.isfinite(self.decay) or self.decay <= 0:
+            raise ValueError("spacing decay must be finite and positive")
+        if self.weight_mm and not self.split_at_tees:
+            raise ValueError("soft tree spacing requires bends and tees")
+        cap = max(self.minimum_mm, self.preferred_mm) if self.weight_mm else self.minimum_mm
+        object.__setattr__(self, "cap_mm", cap)
+
+    def penalty(self, length):
+        if not self.weight_mm or length >= self.preferred_mm or self.preferred_mm <= self.minimum_mm:
+            return 0.0
+        u = max(0.0, (length - self.minimum_mm) / (self.preferred_mm - self.minimum_mm))
+        return self.weight_mm * math.exp(-self.decay * u) * (
+            math.expm1(-self.decay * (1 - u)) / math.expm1(-self.decay)
+        )
 
     def advance(self, run, direction, length):
         previous, achieved = run
@@ -49,7 +72,7 @@ class TreeLengthPolicy:
             if achieved + 1e-7 < self.minimum_mm:
                 return None
             achieved = 0.0
-        return direction, round(min(self.minimum_mm, achieved + length), 9)
+        return direction, round(min(self.cap_mm, achieved + length), 9)
 
     def complete(self, run):
         return run[1] + 1e-7 >= self.minimum_mm
@@ -77,6 +100,12 @@ def validate_tree_lengths(lines, root_point, terminal_points, policy):
     Return False for a disconnected union, cycle, multiple physical parents or a
     short run. Tees include terminal takeoffs that leave a continuing trunk.
     """
+    return _physical_spacing_cost(lines, root_point, terminal_points, policy) is not None
+
+
+def _physical_spacing_cost(lines, root_point, terminal_points, policy):
+    """Return the penalty on the physical union, or None if it is infeasible."""
+    penalty = 0.0
     root = tuple(map(float, root_point[:2]))
     terminals = {tuple(map(float, point[:2])) for point in terminal_points}
     children, parents = {}, {}
@@ -87,29 +116,35 @@ def validate_tree_lengths(lines, root_point, terminal_points, policy):
         children.setdefault(start, set()).add(end)
         parents.setdefault(end, set()).add(start)
     if root in parents or any(len(value) > 1 for value in parents.values()):
-        return False
+        return None
     visited, reached = set(), set()
     stack = [(root, (None, 0.0))]
     while stack:
         node, run = stack.pop()
         if node in visited:
-            return False
+            return None
         visited.add(node)
         following = children.get(node, ())
         if node in terminals:
             if not policy.complete(run):
-                return False
+                return None
             reached.add(node)
         if policy.split_at_tees and len(following) + (node in terminals) > 1:
             if node != root and not policy.complete(run):
-                return False
+                return None
+            if node != root:
+                penalty += policy.penalty(run[1])
             run = (None, 0.0)
+        elif node in terminals:
+            penalty += policy.penalty(run[1])
         for end in following:
             updated = policy.advance(run, *segment_geometry(node, end))
             if updated is None:
-                return False
+                return None
+            if run[0] is not None and run[0] != updated[0]:
+                penalty += policy.penalty(run[1])
             stack.append((end, updated))
-    return reached == terminals and set(children) <= visited and set(parents) <= visited
+    return penalty if reached == terminals and set(children) <= visited and set(parents) <= visited else None
 
 
 def rank_length_steiner_roots(prepared, roots, names, bend_penalty, policy, *, fitting_weight=0.0):
@@ -165,16 +200,23 @@ def _search_length_steiner(prepared, roots, names, bend_penalty, policy, *,
             forward.append([])
         return index
 
+    close = cache(policy.penalty) if policy.cap_mm > policy.minimum_mm else None
+    prefix_costs = {}
     starts = {}
     for root, prefix in roots:
         run = (None, 0.0)
+        prefix_cost = 0.0
         for start, end in prefix:
+            previous = run
             run = policy.advance(run, *segment_geometry(start, end))
             if run is None:
                 break
+            if close and previous[0] is not None and previous[0] != run[0]:
+                prefix_cost += close(previous[1])
         if run is not None:
             index = intern((int(root), None, *run))
             starts[index] = (int(root), prefix)
+            prefix_costs[index] = prefix_cost
     if not starts or not names:
         return () if rank_only else None
 
@@ -197,6 +239,8 @@ def _search_length_steiner(prepared, roots, names, bend_penalty, policy, *,
             )
             if fitting_weight and geometry[(node, nxt)][1] > 1e-7 and direction is not None and direction != updated[0]:
                 cost += fitting_weight
+            if close and direction is not None and direction != updated[0]:
+                cost += close(length)
             reverse[following].append((current, cost, node, nxt))
             forward[current].append((following, cost, node, nxt, *geometry[(node, nxt)]))
         current += 1
@@ -272,6 +316,11 @@ def _search_length_steiner(prepared, roots, names, bend_penalty, policy, *,
                 )
                 if fitting_weight and connector[1] > 1e-7 and direction is not None and direction != connector[0]:
                     value += fitting_weight
+                if close:
+                    if direction is not None and direction != run[0]:
+                        value += close(length)
+                    if run[0] is not None:
+                        value += close(run[1])
                 if value < costs[mask].get(index, math.inf):
                     costs[mask][index] = value
                     choices[mask][index] = ("terminal", name, node)
@@ -342,8 +391,13 @@ def _search_length_steiner(prepared, roots, names, bend_penalty, policy, *,
                              if not occupied & forbidden), key=lambda item: item[0], default=None,
                         )
                 branch = best_branches[key]
-                if branch is not None and branch[0] < costs[mask].get(index, math.inf):
-                    costs[mask][index] = branch[0]
+                if branch is None:
+                    continue
+                value = branch[0]
+                if close and direction is not None:
+                    value += close(states[index][3])
+                if value < costs[mask].get(index, math.inf):
+                    costs[mask][index] = value
                     choices[mask][index] = ("departures", branch[1])
         queue = [(value, index) for index, value in costs[mask].items()]
         heapq.heapify(queue)
@@ -384,7 +438,7 @@ def _search_length_steiner(prepared, roots, names, bend_penalty, policy, *,
     stats.subset_labels = sum(map(len, costs))
     stats.branch_labels = sum(len(groups) for subsets in branch_costs for groups in subsets.values())
     if rank_only:
-        ranked = ((root, costs[full][index]) for index, (root, _) in starts.items() if index in costs[full])
+        ranked = ((root, costs[full][index] + prefix_costs[index]) for index, (root, _) in starts.items() if index in costs[full])
         return tuple(sorted(ranked, key=lambda item: (item[1], item[0])))
     initial, (root, root_prefix) = next(iter(starts.items()))
     if initial not in costs[full]:
@@ -418,16 +472,19 @@ def _search_length_steiner(prepared, roots, names, bend_penalty, policy, *,
     lines = [*root_prefix, *((positions[u], positions[v]) for u, v in arcs)]
     lines.extend((positions[node], prepared.wall_points[(name, node)]) for name, node in selected.items())
     physical_root = root_prefix[0][0] if root_prefix else positions[root]
-    if not validate_tree_lengths(lines, physical_root,
-                                 [prepared.wall_points[(name, node)] for name, node in selected.items()], policy):
+    terminals = [prepared.wall_points[(name, node)] for name, node in selected.items()]
+    spacing_cost = _physical_spacing_cost(lines, physical_root, terminals, policy)
+    if spacing_cost is None:
         stats.rejected_physical_tree = True
         return None
     stats.fittings = count_tree_fittings(
         lines, [prepared.wall_points[(name, node)] for name, node in selected.items()],
     )
     prefix_charge = fitting_weight * count_tree_fittings(root_prefix).total if fitting_weight else 0.0
-    stats.search_cost = float(costs[full][initial]) + prefix_charge
-    stats.primary_cost = stats.search_cost - fitting_weight * stats.fittings.total
+    stats.spacing_cost_mm = spacing_cost
+    stats.preferred_mm = policy.preferred_mm
+    stats.search_cost = float(costs[full][initial]) + prefix_charge + prefix_costs[initial]
+    stats.primary_cost = stats.search_cost - fitting_weight * stats.fittings.total - spacing_cost
     directed = tuple(sorted(arcs))
     tree = SteinerTreeResult(
         frozenset({root} | {node for edge in directed for node in edge}), directed, directed,

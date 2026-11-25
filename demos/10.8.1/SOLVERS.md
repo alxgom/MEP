@@ -209,3 +209,14 @@ interactive routing implementation in this demo.
 
 Coc can retry a failed Core Simple connection on the Regular grid; successful
 fallback is identified in status. See its [runtime](mep_routing/installations/coc/runtime.py).
+
+### CLI soft spacing experiment
+
+Select **Cli**, **Wall candidates**, then **Steiner: min + soft spacing**.
+Compare with **Steiner: min bends + tees** at the same machine pose. Both
+enforce the Hard min slider. The experiment scores each completed centerline
+run once, including shared trunks and endpoint runs. The preferred length is
+three hydraulic diameters of the full-flow supply section, held constant for
+the tree. The shifted exponential has a maximum weight of 100 equivalent mm
+and decay 5. If the hard floor already exceeds the target, all feasible runs
+have zero spacing cost. The status shows the target and the total spacing cost.

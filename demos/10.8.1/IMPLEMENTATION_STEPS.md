@@ -1069,3 +1069,8 @@ Before each commit:
 - Obtain concrete Cli/Coc/San behavior only when ready to merge those demos.
 - Add a machine-catalog loader only when the refactor needs to consume the `Familias` metadata rather than the current hardcoded Sal machine spec.
 - Add a local-testing config adapter only when a task explicitly asks to source values from `global_config.json`.
+
+- Added a selectable CLI bends-and-tees soft-spacing comparison with the existing hard minimum,
+  a full-flow supply section reference diameter, and per-run penalties. The CLI benchmark
+  accepts backends 6 and 9 to compare hard and soft at identical poses.
+- Validation: 639 tests passed. Across seven dwellings and six poses each, both modes routed the same 21 of 42 poses. In 126 warm scene solves per mode (supply only), hard/soft p95 was 158/178 ms and max was 164/190 ms. The B_B_P01_V02 pose (7600, 3900, 90 degrees) changed the supply geometry at equal primary cost.

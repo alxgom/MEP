@@ -7,6 +7,7 @@ exclude dwelling preparation, automatic placement, rendering and history.
 import argparse
 from contextlib import redirect_stdout
 from dataclasses import replace
+import hashlib
 import io
 import json
 from pathlib import Path
@@ -59,6 +60,11 @@ def benchmark(cases=1, repeats=3, backends=(4, 5, 6)):
                         "branch_labels": stats.branch_labels if stats else None,
                         "rejected_tree": stats.rejected_physical_tree if stats else False,
                         "primary_cost": stats.primary_cost if stats else None,
+                        "supply_geometry_sha256": hashlib.sha256(json.dumps(sorted(
+                            segment.line for segment in result.supply_segments
+                        )).encode()).hexdigest(),
+                        "spacing_cost_mm": stats.spacing_cost_mm if stats else None,
+                        "preferred_mm": stats.preferred_mm if stats else None,
                         "search_cost": stats.search_cost if stats else None,
                         "fitting_weight": stats.fitting_weight if stats else None,
                         "fittings": stats.fittings.total if stats and stats.fittings else None,

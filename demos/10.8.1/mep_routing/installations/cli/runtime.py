@@ -17,7 +17,7 @@ from .geometry import (
 )
 from .definition import (
     CLI_DIRECTED_BACKENDS, CLI_FITTING_BACKENDS, CLI_GRILLE_ENTRY_BACKEND, CLI_LENGTH_BACKENDS,
-    CLI_TEE_LENGTH_BACKENDS,
+    CLI_SOFT_SPACING_BACKEND, CLI_TEE_LENGTH_BACKENDS,
 )
 from .fittings import FITTING_PERTURBATION_MM
 from .clearance import apply_cli_edge_weights, cli_minimum_clearance_weights
@@ -324,6 +324,9 @@ class CliInteractiveRuntime:
         if supply.minimum_length_mm is not None:
             mode = "bends + tees" if solver_backend_index in CLI_TEE_LENGTH_BACKENDS else "bends"
             status += f"; hard {mode} min {supply.minimum_length_mm:g} mm"
+            if solver_backend_index == CLI_SOFT_SPACING_BACKEND:
+                stats = supply.length_stats
+                status += f"; preferred {stats.preferred_mm:.0f} mm, spacing cost {stats.spacing_cost_mm:.1f} mm"
             if solver_backend_index in CLI_FITTING_BACKENDS:
                 status += f"; fittings {supply.length_stats.fittings.total}, eps {FITTING_PERTURBATION_MM:g}"
         return self._finish(
@@ -449,9 +452,14 @@ class CliInteractiveRuntime:
                 self._length_failure = "Unsupported: no calculated full-flow duct width"
                 return None
             self._length_minimum = machine_sizing.width_mm * minimum_segment_length_factor
+            preferred = 0.0
+            if solver_backend_index == CLI_SOFT_SPACING_BACKEND:
+                w, h = machine_sizing.width_mm, machine_sizing.height_mm
+                preferred = 3 * (2 * w * h / (w + h))
             length_policy = TreeLengthPolicy(
                 self._length_minimum, solver_backend_index in CLI_TEE_LENGTH_BACKENDS,
                 reject_grille_backtracking=solver_backend_index == CLI_GRILLE_ENTRY_BACKEND,
+                preferred_mm=preferred, weight_mm=100.0 if preferred else 0.0,
             )
             length_stats = self._length_stats = LengthSteinerStats()
             if math.dist(runtime.nodes[root_node, :2], access["access_point"]) > 1e-7:

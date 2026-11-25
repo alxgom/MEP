@@ -336,3 +336,25 @@ def test_perturbation_requires_tee_length_policy():
         directed_wall_graph.solve_directed_wall_steiner(
             graph.nodes, graph.adjacency, 0, {}, (), 4000, fitting_weight=1e-6,
         )
+
+
+def test_soft_spacing_charges_shared_trunk_once_and_keeps_hard_floor():
+    graph = prepared(((0, 0), (100, 0), (300, 0), (100, 200)),
+                     ((0, 1), (1, 2), (1, 3)), {"a": [2], "b": [3]})
+    stats = LengthSteinerStats()
+    policy = TreeLengthPolicy(100, True, preferred_mm=200, weight_mm=80)
+    tree, _ = solve_length_steiner(graph, 0, ("a", "b"), 0, policy, stats=stats)
+    assert tree.score.total == pytest.approx(580)
+    assert stats.spacing_cost_mm == pytest.approx(80)
+    assert stats.primary_cost == pytest.approx(500)
+    assert solve_length_steiner(graph, 0, ("a", "b"), 0,
+                               TreeLengthPolicy(101, True, preferred_mm=200, weight_mm=80)) is None
+
+
+def test_soft_spacing_changes_terminal_choice_when_detour_costs_less_than_penalty():
+    graph = prepared(((0, 0), (100, 0), (0, 200)), ((0, 1), (0, 2)), {"a": [1, 2]},
+                     weights={(0, 1): 100, (0, 2): 120})
+    for weight, winner in ((0, 1), (10, 1), (50, 2)):
+        policy = TreeLengthPolicy(100, True, preferred_mm=200, weight_mm=weight)
+        _, selected = solve_length_steiner(graph, 0, ("a",), 0, policy)
+        assert selected == {"a": winner}
