@@ -3,6 +3,7 @@ from __future__ import annotations
 import math
 
 import numpy as np
+import shapely
 
 from mep_routing.geometry import (
     edge_parallel_segment_min_distances,
@@ -11,7 +12,7 @@ from mep_routing.geometry import (
     extract_line_segments,
     normalize_axis_segment,
 )
-from .segments import merged_axis_segments
+from .segments import metric_route_segments
 
 
 def buffered_radius_mm(diameter_mm, buffer_ratio):
@@ -29,13 +30,14 @@ def route_axis_records(route_name, route_segs, route_diameter, *, include_diagon
     adapters so subdivision and connector orientation do not hide crossings.
     """
     diameter = route_diameter(route_name)
-    records = [(seg, diameter) for seg in merged_axis_segments(route_segs)] if include_diagonal else []
-    for p1, p2 in route_segs:
+    records = []
+    segments = (pair for _, pair in metric_route_segments([(route_name, route_segs)])) if include_diagonal else route_segs
+    for p1, p2 in segments:
         seg = normalize_axis_segment(p1, p2)
-        if seg is not None and not include_diagonal:
+        if seg is not None:
             records.append((seg, diameter))
-        elif seg is None and include_diagonal and math.dist(p1, p2) > 1e-7:
-            records.append(((float(p1[0]), float(p1[1]), float(p2[0]), float(p2[1]), "D"), diameter))
+        elif include_diagonal:
+            records.append(((*p1, *p2, "D"), diameter))
     return records
 
 
@@ -51,7 +53,7 @@ def normalized_edge(u, v):
 
 def set_block_weight(edge_weights, u, v, block_weight):
     edge = normalized_edge(u, v)
-    edge_weights[edge] = block_weight
+    edge_weights[edge] = max(edge_weights.get(edge, 0), block_weight)
     return edge
 
 
@@ -95,6 +97,17 @@ def machine_edge_clearance_distances(
     outside_x = np.maximum(np.abs(local_x) - float(machine_overall_width_mm) / 2.0, 0.0)
     outside_y = np.maximum(np.abs(local_y) - float(machine_body_height_mm) / 2.0, 0.0)
     return np.min(np.hypot(outside_x, outside_y), axis=1)
+
+
+def envelope_clearances(edge_coords, free_region, machine_body):
+    """Minimum centerline distances for round duct envelopes, at any heading."""
+    coords = np.asarray(edge_coords, dtype=float).reshape((-1, 2, 2))
+    lines = shapely.linestrings(coords)
+    distances = shapely.distance(lines, free_region.boundary)
+    distances[~shapely.covered_by(lines, free_region)] = -np.inf
+    if machine_body is not None:
+        distances = np.minimum(distances, shapely.distance(lines, machine_body))
+    return distances
 
 
 def static_clearance_distances(edge_coords, wall_segments, shaft_segments):
@@ -175,7 +188,7 @@ def add_static_clearance_weights(
 
     for edge_index in np.flatnonzero(blocked_mask):
         u, v, _, _ = edge_list[int(edge_index)]
-        edge_weights[normalized_edge(u, v)] = block_weight
+        set_block_weight(edge_weights, u, v, block_weight)
 
 
 def add_machine_clearance_weights(
@@ -241,7 +254,7 @@ def add_machine_clearance_weights(
 
     for edge_index in np.flatnonzero(hard_mask):
         u, v, _, _ = edge_list[int(edge_index)]
-        edge_weights[normalized_edge(u, v)] = block_weight
+        set_block_weight(edge_weights, u, v, block_weight)
 
     soft_indices = np.flatnonzero(soft_mask)
     if len(soft_indices) == 0:
@@ -386,7 +399,7 @@ def add_route_interaction_weights(
             clearance_counts[edge] = clearance_counts.get(edge, 0) + 1
 
     for edge in blocked_edges:
-        accumulated_weights[edge] = block_weight
+        set_block_weight(accumulated_weights, *edge, block_weight)
 
     for edge in set(crossing_counts) | set(clearance_counts):
         if accumulated_weights.get(edge, 0.0) >= block_weight:

@@ -6,6 +6,9 @@ from dataclasses import dataclass, replace
 import math
 from time import perf_counter
 
+import numpy as np
+import shapely
+from mep_routing.routing.clearance import envelope_clearances
 from shapely.geometry import LineString, Polygon
 
 from mep_routing.app import InstallationGraphProfile, create_active_dwelling
@@ -20,7 +23,7 @@ from .definition import (
     CLI_SOFT_SPACING_BACKEND, CLI_TEE_LENGTH_BACKENDS,
 )
 from .fittings import FITTING_PERTURBATION_MM
-from .clearance import apply_cli_edge_weights, cli_minimum_clearance_weights
+from .clearance import CLI_MINIMUM_CENTERLINE_CLEARANCE_MM, apply_cli_edge_weights, cli_minimum_clearance_weights
 from .duct_geometry import build_core_duct_polygon_projection
 from .directed_wall_graph import solve_directed_wall_steiner, solve_directed_wall_tree
 from .aligned_duct_geometry import (
@@ -262,7 +265,7 @@ class CliInteractiveRuntime:
             minimum_segment_length_factor=minimum_segment_length_factor,
         )
         if supply is None:
-            if context_obstacles:
+            if context_obstacles and not GraphMode(graph_mode).angle_costs:
                 relaxed = self.solve(
                     prepared_dwelling, machine, center, angle_degrees,
                     return_enabled=return_enabled, graph_mode=graph_mode,
@@ -430,6 +433,16 @@ class CliInteractiveRuntime:
             prepared, machine, machine_center, angle, runtime,
         )
         weighted_adjacency = apply_cli_edge_weights(runtime.adjacency, clearance_weights)
+        if runtime.env.angle_costs:
+            free = prepared.routing_region_base.difference(shapely.union_all(tuple(context_obstacles)))
+            body = cli_machine_footprint(pins)
+            clearance = envelope_clearances(runtime.edge_coords, free, body)
+            blocked = {tuple(sorted(runtime.edge_list[i][:2])) for i in
+                       np.flatnonzero(clearance < CLI_MINIMUM_CENTERLINE_CLEARANCE_MM - 1e-7)}
+            weighted_adjacency = {
+                u: [edge for edge in edges if tuple(sorted((u, edge[0]))) not in blocked]
+                for u, edges in weighted_adjacency.items()
+            }
         dwelling.workspace.overlay.values = dict(clearance_weights)
         root_node = int(runtime.spatial_index.query(access["access_point"])[1])
         if runtime.env.exact_access and math.dist(runtime.nodes[root_node, :2], access["access_point"]) > 1e-3:
@@ -496,7 +509,7 @@ class CliInteractiveRuntime:
                 bend_penalty=bend_penalty_mm,
                 crossing_multiplier=crossing_penalty_multiplier,
                 prior_segments=prior_segments,
-                euclidean=runtime.env.euclidean,
+                euclidean=runtime.env.euclidean, angular=runtime.env.angle_costs,
             )
         if tree is None:
             return None
@@ -514,6 +527,13 @@ class CliInteractiveRuntime:
             edge_sizes=edge_sizes, machine_sizing=machine_sizing,
             grille_sizes=grille_sizes,
         )
+        if runtime.env.angle_costs:
+            for segment in segments:
+                if segment.kind == "tree":
+                    envelope = LineString(segment.line).buffer(segment.width_mm / 2, cap_style="flat")
+                    if not free.covers(envelope) or envelope.intersection(body).area > 1e-6:
+                        self._length_failure = "Blocked: sized CLI tree intersects a hard obstacle"
+                        return None
         if length_policy is not None and not validate_tree_lengths(
             [item.line for item in segments], pins[connector_key],
             [item.grille_point for item in selected_connections], length_policy,

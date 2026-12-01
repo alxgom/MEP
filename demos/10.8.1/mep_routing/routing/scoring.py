@@ -9,6 +9,7 @@ from mep_routing.routing.metrics import (
     count_segment_overlaps,
     count_solution_short_pieces,
     count_solution_turns,
+    oriented_conflicts,
 )
 
 
@@ -44,14 +45,17 @@ def route_quality_counts(
     min_piece_length,
     crossings=None,
     include_diagonal=False,
+    angular=False,
 ):
     if crossings is None:
         crossings = count_segment_crossings(routes)
+    overlaps, clearance = (oriented_conflicts(routes, route_diameter, required_clearance) if angular else
+                           (count_segment_overlaps(routes), count_segment_clearance_conflicts(routes, route_diameter, required_clearance)))
     return {
         "crossings": crossings,
-        "turns": count_solution_turns(routes, include_diagonal=include_diagonal),
-        "overlaps": count_segment_overlaps(routes),
-        "clearance_conflicts": count_segment_clearance_conflicts(routes, route_diameter, required_clearance),
+        "turns": count_solution_turns(routes, include_diagonal=include_diagonal, angular=angular),
+        "overlaps": overlaps,
+        "clearance_conflicts": clearance,
         "short_pieces": count_solution_short_pieces(routes, min_piece_length, include_diagonal=include_diagonal),
     }
 
@@ -64,6 +68,7 @@ def score_routes(
     min_piece_length,
     crossings=None,
     include_diagonal=False,
+    angular=False,
 ):
     counts = route_quality_counts(
         routes,
@@ -71,7 +76,7 @@ def score_routes(
         required_clearance,
         min_piece_length,
         crossings=crossings,
-        include_diagonal=include_diagonal,
+        include_diagonal=include_diagonal, angular=angular,
     )
     return (
         int(total_route_length(routes))
@@ -83,11 +88,11 @@ def score_routes(
     )
 
 
-def route_quality_warnings(routes, route_diameter, required_clearance, min_piece_length, *, include_diagonal=False):
+def route_quality_warnings(routes, route_diameter, required_clearance, min_piece_length, *, include_diagonal=False, angular=False):
     if not routes:
         return []
     warnings = []
-    counts = route_quality_counts(routes, route_diameter, required_clearance, min_piece_length, include_diagonal=include_diagonal)
+    counts = route_quality_counts(routes, route_diameter, required_clearance, min_piece_length, include_diagonal=include_diagonal, angular=angular)
     if counts["crossings"]:
         warnings.append(f'{counts["crossings"]} crossing(s)')
     if counts["overlaps"]:
@@ -99,10 +104,11 @@ def route_quality_warnings(routes, route_diameter, required_clearance, min_piece
     return warnings
 
 
-def route_conflict_summary(routes, route_diameter, required_clearance, min_piece_length):
+def route_conflict_summary(routes, route_diameter, required_clearance, min_piece_length, *, include_diagonal=False, angular=False):
     if not routes:
         return "no routes"
-    counts = route_quality_counts(routes, route_diameter, required_clearance, min_piece_length)
+    counts = route_quality_counts(routes, route_diameter, required_clearance, min_piece_length,
+                                  include_diagonal=include_diagonal, angular=angular)
     parts = [f'{counts["crossings"]} crossings']
     if counts["overlaps"]:
         parts.append(f'{counts["overlaps"]} overlaps')

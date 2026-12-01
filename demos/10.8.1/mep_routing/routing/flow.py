@@ -6,7 +6,7 @@ from numbers import Integral
 from typing import Generic, TypeVar
 
 from .contracts import RoutingProblem, SolvedRoute, SolverFailure, SolverResult
-from mep_routing.geometry.directions import same_direction
+from mep_routing.geometry.directions import bend_units
 
 
 Target = TypeVar("Target")
@@ -156,6 +156,7 @@ def build_pin_min_cost_flow_network(
     direction_fn,
     bend_penalty,
     overlap_block_weight,
+    angular=False,
 ):
     """Build the shared line-graph residual network used by pin-routing flow."""
     all_targets = [
@@ -208,7 +209,7 @@ def build_pin_min_cost_flow_network(
                 continue
             next_in, _ = state_nodes[(v, w)]
             edge_cost = edge_cost_fn(v, w, dist)
-            turn_penalty = bend_penalty if not same_direction(current_direction, next_direction) else 0.0
+            turn_penalty = bend_penalty * bend_units(current_direction, next_direction, angular)
             add_edge(graph, state_out, next_in, len(route_names), edge_cost + turn_penalty)
 
     pin_nodes = {}
@@ -229,7 +230,7 @@ def build_pin_min_cost_flow_network(
                     continue
                 _, state_out = state_nodes[(u, target_node)]
                 current_direction = direction_fn(u, target_node)
-                final_penalty = bend_penalty if not same_direction(current_direction, target["in_dir"]) else 0.0
+                final_penalty = bend_penalty * bend_units(current_direction, target["in_dir"], angular)
                 add_edge(graph, state_out, spec_node, 1, final_penalty)
 
     return graph, source, sink, route_flow_nodes
@@ -267,6 +268,7 @@ def solve_pin_flow(
         lambda u, v: direction_fn(problem.graph, u, v),
         bend_penalty,
         overlap_block_weight,
+        angular=getattr(problem.graph, "angle_costs", False),
     )
     if network is None:
         return SolverResult(

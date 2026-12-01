@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import math
 import numpy as np
-from mep_routing.geometry.directions import travel_direction, same_direction
+from mep_routing.geometry.directions import travel_direction, same_direction, bend_units
 
 from shapely.geometry import LineString, Point
 
@@ -45,6 +45,32 @@ def count_segment_crossings(routes):
             pair = tuple(sorted((name1, name2)))
             crossing_points.add((pair, round(pt[0], 6), round(pt[1], 6)))
     return len(crossing_points)
+
+
+def oriented_conflicts(routes, route_diameter, required_clearance):
+    """Count overlaps and close runs on maximal straight pieces at any heading."""
+    from shapely import STRtree
+    pieces = metric_route_segments(routes)
+    lines = [LineString(segment) for _, segment in pieces]
+    by_route = {}
+    for i, (name, _) in enumerate(pieces):
+        by_route.setdefault(name, []).append(i)
+    overlaps = close = 0
+    names = list(by_route)
+    for j, name in enumerate(names):
+        indices = by_route[name]
+        tree = STRtree([lines[i] for i in indices])
+        for other in names[j + 1:]:
+            limit = required_clearance(route_diameter(name), route_diameter(other))
+            for i in by_route[other]:
+                for local in tree.query(lines[i], predicate="dwithin", distance=limit):
+                    other_line = lines[indices[local]]
+                    inter = lines[i].intersection(other_line)
+                    if inter.length > 1e-7:
+                        overlaps += 1
+                    elif inter.is_empty and lines[i].distance(other_line) < limit:
+                        close += 1
+    return overlaps, close
 
 
 def count_segment_clearance_conflicts(routes, route_diameter, required_clearance):
@@ -95,7 +121,7 @@ def segment_metric_dir(route_name, idx, p1, p2, eps=1e-7, *, include_diagonal=Fa
     return None
 
 
-def count_ordered_route_turns(route_name, segs, *, include_diagonal=False):
+def count_ordered_route_turns(route_name, segs, *, include_diagonal=False, angular=False):
     """Count graph/pin turns; ignore diagonal snap artifacts except the shaft connector."""
     prev_dir = None
     turns = 0
@@ -104,13 +130,12 @@ def count_ordered_route_turns(route_name, segs, *, include_diagonal=False):
         if curr_dir is None:
             continue
 
-        if prev_dir is not None and not same_direction(curr_dir, prev_dir):
-            turns += 1
+        turns += bend_units(prev_dir, curr_dir, angular)
         prev_dir = curr_dir
     return turns
 
 
-def count_tree_route_turns(route_name, segs, *, include_diagonal=False):
+def count_tree_route_turns(route_name, segs, *, include_diagonal=False, angular=False):
     """Count directed branch turns in a rooted, flattened tree geometry."""
     adjacency = {}
     root = None
@@ -140,17 +165,16 @@ def count_tree_route_turns(route_name, segs, *, include_diagonal=False):
                 continue
             visited.add(child)
             outgoing = segment_metric_dir(route_name, 0, node, child, include_diagonal=include_diagonal)
-            if incoming is not None and outgoing is not None and not same_direction(incoming, outgoing):
-                turns += 1
+            turns += bend_units(incoming, outgoing, angular)
             pending.append((child, node))
     return turns
 
 
-def count_solution_turns(routes, *, include_diagonal=False):
+def count_solution_turns(routes, *, include_diagonal=False, angular=False):
     return sum(
-        count_tree_route_turns(name, segs, include_diagonal=include_diagonal)
+        count_tree_route_turns(name, segs, include_diagonal=include_diagonal, angular=angular)
         if name in ("Supply Air Tree", "Return Air Tree")
-        else count_ordered_route_turns(name, segs, include_diagonal=include_diagonal)
+        else count_ordered_route_turns(name, segs, include_diagonal=include_diagonal, angular=angular)
         for name, segs in routes
     )
 

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 import math
+import numpy as np
 from typing import Any, Callable, Mapping, MutableMapping, Sequence
 
 from .clearance import (
@@ -10,6 +11,7 @@ from .clearance import (
     add_route_interaction_weights as _add_route_interaction_weights,
     add_static_clearance_weights as _add_static_clearance_weights,
     route_axis_records,
+    envelope_clearances,
     static_clearance_cache_key,
     static_clearance_distances,
     static_shaft_distance_segments,
@@ -26,6 +28,9 @@ class StaticClearanceCache:
     key: Any = None
     wall_distances: Any = None
     shaft_distances: Any = None
+    edge_coords: Any = None
+    envelope_key: Any = None
+    envelope_fields: dict = field(default_factory=dict)
 
 
 @dataclass
@@ -64,6 +69,8 @@ class RoutingWeightRuntimeContext:
     block_weight: float
     route_diameter: Callable[[str], float]
     machine_port_access_specs: Sequence[Mapping[str, Any]] = ()
+    envelope_body: Any = None
+    entry_shaft: Any = None
 
 
 class RoutingRuntime:
@@ -189,7 +196,7 @@ def static_clearance_fields(
         context.wall_polygons,
         context.shafts,
     )
-    if cache.key == key:
+    if cache.key == key and cache.edge_coords is context.edge_coords:
         return cache.wall_distances, cache.shaft_distances
 
     wall_distances, shaft_distances = static_clearance_distances(
@@ -202,6 +209,9 @@ def static_clearance_fields(
         ),
         static_shaft_distance_segments(context.shafts),
     )
+    if cache.edge_coords is not context.edge_coords:
+        cache.envelope_fields.clear()
+    cache.edge_coords = context.edge_coords
     cache.key = key
     cache.wall_distances = wall_distances
     cache.shaft_distances = shaft_distances
@@ -225,6 +235,22 @@ def add_static_clearance_weights(
     allow_shaft_entry: bool = False,
 ) -> None:
     wall_distances, shaft_distances = static_clearance_fields(context, cache)
+    if context.envelope_body is not None and context.edge_coords is not None:
+        key = (id(context.edge_coords), context.routing_region, context.envelope_body, context.entry_shaft)
+        if key != cache.envelope_key:
+            cache.envelope_key = key
+            cache.envelope_fields.clear()
+        if allow_shaft_entry not in cache.envelope_fields:
+            region = context.routing_region
+            if allow_shaft_entry and context.entry_shaft is not None:
+                region = region.union(context.entry_shaft)
+            cache.envelope_fields[allow_shaft_entry] = envelope_clearances(
+                context.edge_coords, region, context.envelope_body,
+            )
+        radius = math.ceil(route_diameter_mm * context.buffer_ratio / 2)
+        for index in np.flatnonzero(cache.envelope_fields[allow_shaft_entry] < radius - 1e-7):
+            u, v, *_ = context.edge_list[index]
+            set_block_weight(edge_weights, u, v, math.inf)
     _add_static_clearance_weights(
         edge_weights,
         context.edge_list,

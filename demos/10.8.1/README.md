@@ -756,8 +756,23 @@ Select **Union Straight Skeleton + inwall** to build one skeleton per connected
 component of the same allowed area. Interior room seams play no part in this
 construction. Both modes use the same obstacle holes and wall rules.
 
-Select **Hanan + Union Straight Skeleton** to combine the full Hanan grid with
-the same union skeleton. Shared crossings and local links join the two grids.
+The two **Hanan + Straight Skeleton** modes use the ordinary Hanan seeds.
+They add clipped polygonal skeleton segments at their actual headings and
+split both grids at shared intersections. No extra cardinal links are added.
+**Holes** includes the permanent interior rings of the routable polygon in
+skeleton generation. **Boundary** uses its outer contours. Both modes clip and
+validate against the actual obstacles. Machine and route geometry are applied
+after the cached skeleton is generated. The skeleton has no sampling pitch.
+
+These modes scale the existing bend penalty by the change of heading divided
+by 90 degrees. Physical turn counts remain counts. The angle cost is a search
+heuristic, not a pressure-drop or catalog-fitting model. SAL applies its duct
+diameter and clearance buffer. CLI screens at minimum width and checks the
+materialized tree edges at their assigned widths. The directed orthogonal CLI
+solvers are unavailable on diagonal grids.
+
+Run `python benchmarks/benchmark_skeleton_routes.py` for the paired SAL
+comparison across real dwellings and machine poses.
 
 Run `python benchmarks/benchmark_straight_grid.py` to compare complete grid
 builds, including runtime assembly, at the same initial and moved poses.

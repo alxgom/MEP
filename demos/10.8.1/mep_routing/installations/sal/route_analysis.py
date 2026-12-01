@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from mep_routing.config.defaults_sal import SAL_SPACING_DIAMETERS
-from mep_routing.routing.metrics import merged_route_piece_lengths
+from mep_routing.routing.metrics import merged_route_piece_lengths, oriented_conflicts
 from mep_routing.routing.piece_search import PieceLengthPolicy
 from mep_routing.routing import (
     RouteScoreWeights,
@@ -29,6 +29,7 @@ class SalRouteAnalysis:
     routing_region: object = None
     shaft_extraction: object = None
     include_diagonal: bool = False
+    angular: bool = False
 
     def route_diameter(self, route_name):
         return self.machine_spec.route_diameter_mm(route_name)
@@ -44,6 +45,8 @@ class SalRouteAnalysis:
         return self.route_diameter(route_name) * multiplier * self.policy.min_piece_factor
 
     def count_clearance_conflicts(self, routes):
+        if self.angular:
+            return oriented_conflicts(routes, self.route_diameter, self.required_clearance)[1]
         return count_segment_clearance_conflicts(routes, self.route_diameter, self.required_clearance)
 
     def count_short_pieces(self, routes):
@@ -79,16 +82,16 @@ class SalRouteAnalysis:
             self.route_diameter,
             self.required_clearance,
             self.min_piece_length,
-            crossings=crossings,
+            crossings=crossings, angular=self.angular,
             include_diagonal=self.include_diagonal,
         )
 
     def quality_warnings(self, routes):
         warnings = route_quality_warnings(
             routes, self.route_diameter, self.required_clearance, self.min_piece_length,
-            include_diagonal=self.include_diagonal,
+            include_diagonal=self.include_diagonal, angular=self.angular,
         )
-        if self.include_diagonal:
+        if self.include_diagonal and not self.angular:
             warnings.append("Medial MVP: overlap/clearance metrics retain orthogonal assumptions")
         return append_allowed_region_warning(
             warnings, routes, self.routing_region, self.shaft_extraction,
@@ -97,4 +100,5 @@ class SalRouteAnalysis:
     def conflict_summary(self, routes):
         return route_conflict_summary(
             routes, self.route_diameter, self.required_clearance, self.min_piece_length,
+            include_diagonal=self.include_diagonal, angular=self.angular,
         )

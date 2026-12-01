@@ -3,6 +3,7 @@ from __future__ import annotations
 import math
 
 from mep_routing.geometry import normalize_axis_segment
+from mep_routing.geometry.directions import travel_direction, same_direction
 
 
 def merged_axis_segments(route_segs, eps=1e-7):
@@ -53,12 +54,36 @@ def metric_route_segments(routes):
         for name, seg in merged_route_axis_segments(routes)
     ]
     for name, route_segs in routes:
-        for p1, p2 in route_segs:
-            if normalize_axis_segment(p1, p2) is not None:
+        diagonals = []
+        incident = {}
+        for a, b in route_segs:
+            if normalize_axis_segment(a, b) is not None or math.dist(a, b) < 1e-7:
                 continue
-            if math.hypot(float(p2[0]) - float(p1[0]), float(p2[1]) - float(p1[1])) < 1e-7:
+            u, v = tuple(map(float, a)), tuple(map(float, b))
+            index = len(diagonals)
+            diagonals.append((u, v))
+            incident.setdefault(u, []).append(index)
+            incident.setdefault(v, []).append(index)
+        visited = set()
+        for index, (u, v) in enumerate(diagonals):
+            if index in visited:
                 continue
-            segments.append((name, ((float(p1[0]), float(p1[1])), (float(p2[0]), float(p2[1])))))
+            visited.add(index)
+            ends = []
+            for start, end in ((v, u), (u, v)):
+                heading = travel_direction(start, end)
+                while len(incident[end]) == 2:
+                    following = next((j for j in incident[end] if j not in visited), None)
+                    if following is None:
+                        break
+                    a, b = diagonals[following]
+                    target = a if end == b else b
+                    if not same_direction(heading, travel_direction(end, target)):
+                        break
+                    visited.add(following)
+                    end = target
+                ends.append(end)
+            segments.append((name, tuple(ends)))
     return segments
 
 

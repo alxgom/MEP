@@ -199,6 +199,7 @@ class DemoRoutingController:
             return CliRouteAnalysis(
                 state.bend_penalty_mm,
                 state.crossing_penalty_multiplier,
+                angular=GraphMode(self.app.CLI_INSTALLATION.graph_modes[state.graph_type_idx]).angle_costs,
                 include_diagonal=GraphMode(self.app.CLI_INSTALLATION.graph_modes[state.graph_type_idx]).uses_diagonals,
             ).score(routes, crossings)
         return self.solution_score(routes, crossings)

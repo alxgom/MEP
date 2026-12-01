@@ -24,7 +24,8 @@ CLI_GRAPH_LABELS = (
     "Hanan + Cell Skeleton",
     "Straight Skeleton + inwall",
     "Union Straight Skeleton + inwall",
-    "Hanan + Union Straight Skeleton",
+    "Hanan + Straight Skeleton (holes)",
+    "Hanan + Straight Skeleton (boundary)",
 )
 CLI_STRATEGY_LABELS = ("Multi-terminal Steiner tree",)
 CLI_SEARCH_BACKEND_LABELS = (

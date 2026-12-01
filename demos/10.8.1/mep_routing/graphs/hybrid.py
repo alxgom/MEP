@@ -76,7 +76,7 @@ def join_grids_locally(base_nodes, base_edges, added_nodes, added_edges, allowed
     within the radius. Existing crossings also become shared nodes. No axis is
     extended beyond the local connector. Both input grids remain unchanged.
     """
-    if not math.isfinite(max_link_distance_mm) or max_link_distance_mm <= 0:
+    if max_link_distance_mm is not None and (not math.isfinite(max_link_distance_mm) or max_link_distance_mm <= 0):
         raise ValueError("hybrid link distance must be finite and positive")
     points = [tuple(map(float, p)) for p in base_nodes]
     indices = {p: i for i, p in enumerate(points)}
@@ -112,7 +112,7 @@ def join_grids_locally(base_nodes, base_edges, added_nodes, added_edges, allowed
     incident = {i for u, v, *_ in base_edges for i in (u, v)}
     isolated = [base_nodes[i] for i in range(len(base_nodes)) if i not in incident]
     links, linked_nodes = 0, 0
-    for point in added_nodes:
+    for point in (() if max_link_distance_mm is None else added_nodes):
         candidates = {direction: [] for direction in ("E", "W", "N", "S")}
         # A cell may have a centre node before it has any portal edge. It can
         # still receive a local cardinal link; do not fabricate a diagonal.

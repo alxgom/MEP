@@ -70,9 +70,10 @@ class GraphBuildSession:
                 f"local links={info['hybrid_links']} merged={len(variant.nodes)} nodes/{len(variant.edges)} edges "
                 f"in {result.elapsed_ms:.1f}ms (orthogonal; shared junctions; cell floor={info['min_cell_area_mm2']:.0f}mm2)"
             )
-        elif mode is GraphMode.HANNAN_UNION_STRAIGHT:
+        elif mode.angle_costs:
             info = variant.diagnostics
-            self.report(f"[Hanan + Union Straight Skeleton] {info['arcs']} source arcs, "
+            scope = "holes" if mode is GraphMode.HANNAN_UNION_STRAIGHT else "boundary"
+            self.report(f"[Hanan + Straight Skeleton ({scope})] {info['arcs']} source arcs, "
                         f"{info['hanan_edges']} Hanan edges, {info['links']} local links, "
                         f"{len(variant.edges)} merged edges in {result.elapsed_ms:.1f}ms")
         elif mode is GraphMode.HANNAN_MEDIAL:

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from shapely.geometry import Polygon
 
 from mep_routing.domain import machine_pins, port_access_specs
 from mep_routing.routing import RoutingRuntime, RoutingWeightRuntimeContext
@@ -114,6 +115,9 @@ class SalLiveRoutingSession:
             block_weight=policy.overlap_block_weight,
             route_diameter=self.machine_spec.route_diameter_mm,
             machine_port_access_specs=accesses,
+            envelope_body=(Polygon([pins[k] for k in ("c_tl", "c_tr", "c_br", "c_bl")])
+                           if getattr(env, "angle_costs", False) else None),
+            entry_shaft=getattr(getattr(self.workspace, "lifecycle", None), "shaft_extraction", None),
         )
 
     def routing_runtime(self, env, policy=None):
@@ -135,5 +139,6 @@ class SalLiveRoutingSession:
             policy or self.policy,
             self.routing_region,
             shaft_extraction,
+            angular=getattr(getattr(self.workspace, "env", None), "angle_costs", False),
             include_diagonal=getattr(getattr(self.workspace, "env", None), "euclidean", False),
         )

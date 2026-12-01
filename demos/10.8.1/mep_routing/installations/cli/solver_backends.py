@@ -9,7 +9,8 @@ from itertools import combinations
 from shapely.geometry import LineString
 
 from mep_routing.routing import SteinerScore, SteinerTreeResult, solve_steiner_tree
-from mep_routing.geometry.directions import same_direction
+from mep_routing.routing.segments import metric_route_segments
+from mep_routing.geometry.directions import bend_units, travel_direction
 
 
 ALL_HEURISTIC_DIRECTIONS = (
@@ -27,23 +28,33 @@ def _edge_direction(nodes, u, v):
     return "S" if dy >= 0 else "N"
 
 
-def _crossing_edges(nodes, adjacency, prior_segments):
+def _crossing_edges(nodes, adjacency, prior_segments, *, split_crossings=False):
+    if split_crossings:
+        prior_segments = [seg for _, seg in metric_route_segments([("prior", prior_segments)])]
     prior = tuple(LineString(segment) for segment in prior_segments)
     if not prior:
-        return frozenset()
-    crossed = set()
+        return {}
+    crossed = {}
     for u, neighbors in adjacency.items():
         for edge in neighbors:
             v = int(edge[0])
             if int(u) >= v:
                 continue
             line = LineString((nodes[int(u)][:2], nodes[v][:2]))
-            if any(line.crosses(other) for other in prior):
-                crossed.add((int(u), v))
-    return frozenset(crossed)
+            share = 0.0
+            for other in prior:
+                if line.crosses(other):
+                    share += 1
+                elif split_crossings and line.touches(other):
+                    contact = line.intersection(other)
+                    if contact.geom_type == "Point" and other.contains(contact):
+                        share += 0.5
+            if share:
+                crossed[int(u), v] = share if split_crossings else 1.0
+    return crossed
 
 
-def _bend_path(nodes, adjacency, start, target, bend_penalty, crossing_penalty, crossed):
+def _bend_path(nodes, adjacency, start, target, bend_penalty, crossing_penalty, crossed, angular=False):
     start_state = (int(start), None)
     queue = [(0.0, int(start), "", start_state)]
     best = {start_state: 0.0}
@@ -60,9 +71,11 @@ def _bend_path(nodes, adjacency, start, target, bend_penalty, crossing_penalty, 
         for edge in adjacency.get(node, ()):
             nxt, distance = int(edge[0]), float(edge[1])
             direction = edge[2] if len(edge) > 2 else _edge_direction(nodes, node, nxt)
-            turn = bend_penalty if incoming is not None and not same_direction(direction, incoming) else 0.0
+            if angular and len(edge) < 3:
+                direction = travel_direction(nodes[node], nodes[nxt])
+            turn = bend_penalty * bend_units(incoming, direction, angular)
             key = (min(node, nxt), max(node, nxt))
-            candidate = cost + distance + turn + (crossing_penalty if key in crossed else 0.0)
+            candidate = cost + distance + turn + crossing_penalty * crossed.get(key, 0.0)
             next_state = (nxt, direction)
             if candidate < best.get(next_state, math.inf):
                 best[next_state] = candidate
@@ -99,19 +112,19 @@ class _DisjointSet:
 
 def solve_line_graph_mst(
     nodes, adjacency, terminal_node_indices, *, bend_penalty=0.0,
-    crossing_penalty=0.0, prior_segments=(),
+    crossing_penalty=0.0, prior_segments=(), angular=False,
 ):
     """Connect terminals through a bend-aware metric-closure MST."""
 
     terminals = tuple(dict.fromkeys(int(node) for node in terminal_node_indices))
     if len(terminals) < 2:
         return None
-    crossed = _crossing_edges(nodes, adjacency, prior_segments)
+    crossed = _crossing_edges(nodes, adjacency, prior_segments, split_crossings=angular)
     metric = []
     for left, right in combinations(terminals, 2):
         solved = _bend_path(
             nodes, adjacency, left, right, float(bend_penalty),
-            float(crossing_penalty), crossed,
+            float(crossing_penalty), crossed, angular,
         )
         if solved is not None:
             cost, path = solved
@@ -158,24 +171,26 @@ def solve_line_graph_mst(
 def solve_cli_tree(
     backend_index, nodes, adjacency, terminals, *, bend_penalty=0.0,
     crossing_multiplier=0.0, prior_segments=(),
-    euclidean=False,
+    euclidean=False, angular=False,
 ):
-    if backend_index == 0:
+    if backend_index in (0, 1):
+        metric_path = None
+        if angular:
+            crossed = _crossing_edges(nodes, adjacency, prior_segments, split_crossings=True)
+
+            def metric_path(left, right):
+                return _bend_path(nodes, adjacency, left, right, bend_penalty,
+                                  crossing_multiplier * bend_penalty, crossed, angular=True)
+
         return solve_steiner_tree(
             nodes, adjacency, terminals,
-            heuristic_directions=ALL_HEURISTIC_DIRECTIONS,
-            euclidean=euclidean,
-        )
-    if backend_index == 1:
-        return solve_steiner_tree(
-            nodes, adjacency, terminals,
-            heuristic_directions=NONNEGATIVE_HEURISTIC_DIRECTIONS,
-            euclidean=euclidean,
+            heuristic_directions=ALL_HEURISTIC_DIRECTIONS if backend_index == 0 else NONNEGATIVE_HEURISTIC_DIRECTIONS,
+            euclidean=euclidean, metric_path=metric_path,
         )
     if backend_index == 2:
         return solve_line_graph_mst(
             nodes, adjacency, terminals, bend_penalty=bend_penalty,
             crossing_penalty=float(crossing_multiplier) * float(bend_penalty),
-            prior_segments=prior_segments,
+            prior_segments=prior_segments, angular=angular,
         )
     raise ValueError(f"unknown Cli solver backend: {backend_index}")

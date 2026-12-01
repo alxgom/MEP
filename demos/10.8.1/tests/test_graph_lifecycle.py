@@ -116,3 +116,41 @@ def test_hanan_union_straight_preserves_axes_and_nodes_diagonal_crossings():
         for index in (u, v):
             headings.setdefault(index, set()).add(kind)
     assert any(len(kinds) == 2 for kinds in headings.values())
+
+
+def test_skeleton_crossings_use_no_extra_axes_or_cardinal_links_in_rotated_corridor():
+    import math
+    from shapely import Polygon
+    from mep_routing.graphs import GraphMode
+    from mep_routing.installations.cli.solver_backends import solve_cli_tree
+
+    lifecycle = make_lifecycle()
+    lifecycle.routing_region = Polygon([(0, 0), (6400, 4800), (5200, 6400), (-1200, 1600)])
+    lifecycle.terminals = {"start": (200, 1400), "end": (5000, 5000)}
+    lengths = []
+    for mode in (GraphMode.HANNAN, GraphMode.HANNAN_UNION_STRAIGHT):
+        result = lifecycle.build_selected(mode, {}, 0)
+        runtime = result.runtime
+        targets = [int(runtime.spatial_index.query(p)[1]) for p in lifecycle.terminals.values()]
+        tree = solve_cli_tree(2, runtime.nodes, runtime.adjacency, targets, bend_penalty=4000, angular=True)
+        lengths.append(sum(math.dist(runtime.nodes[u], runtime.nodes[v]) for u, v in tree.tree_edges))
+        if mode.angle_costs:
+            assert result.variant.diagnostics["links"] == 0
+            assert np.isclose(tree.score.total, lengths[-1])  # zero fitting cost
+    np.testing.assert_allclose(lengths, (8400, 6000))
+
+
+def test_hole_policy_changes_skeleton_but_both_grids_exclude_obstacle():
+    from shapely import LineString
+    from mep_routing.graphs import GraphMode
+
+    lifecycle = make_lifecycle()
+    hole = box(2200, 800, 2800, 1200)
+    lifecycle.routing_region = box(0, 0, 5000, 2000).difference(hole)
+    shapes = []
+    for mode in (GraphMode.HANNAN_STRAIGHT_BOUNDARY, GraphMode.HANNAN_UNION_STRAIGHT):
+        grid = lifecycle.build_selected(mode, {}, 0).variant
+        assert all(not LineString((grid.nodes[u], grid.nodes[v])).relate_pattern(hole, "T********")
+                   for u, v, *_ in grid.edges)
+        shapes.append(grid.diagnostics["arcs"])
+    assert shapes[0] == 5 < shapes[1]

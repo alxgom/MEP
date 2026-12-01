@@ -1,5 +1,6 @@
 """Hashable travel headings for cardinal and experimental arbitrary-angle grids."""
 
+from functools import lru_cache
 import math
 
 Direction = str | tuple[float, float]
@@ -37,3 +38,17 @@ def same_direction(left, right):
     b = CARDINAL_VECTORS[right] if isinstance(right, str) else right
     # Same normalized-vector tolerance as routing-core's flow_turn policy.
     return abs(a[0] - b[0]) <= 1e-4 and abs(a[1] - b[1]) <= 1e-4
+
+
+@lru_cache(maxsize=8192)
+def bend_units(incoming, outgoing, angular=False):
+    """Bend cost in equivalent quarter-turns, using the travel headings."""
+    if incoming is None or outgoing is None or same_direction(incoming, outgoing):
+        return 0
+    if not angular:
+        return 1
+    a = CARDINAL_VECTORS.get(incoming, incoming)
+    b = CARDINAL_VECTORS.get(outgoing, outgoing)
+    cross = a[0] * b[1] - a[1] * b[0]
+    dot = a[0] * b[0] + a[1] * b[1]
+    return math.atan2(abs(cross), dot) / (math.pi / 2)

@@ -87,6 +87,22 @@ def edge_parallel_segment_min_distances(edge_coords, segments, eps=1e-7, chunk_s
         d = np.full((len(coords), len(segments)), np.inf, dtype=np.float64)
         d[h_mask] = h_dist[h_mask]
         d[v_mask] = v_dist[v_mask]
+        if np.any(~(seg_h | seg_v)) and np.any(~(edge_h | edge_v)):
+            # Compare projected intervals along diagonal wall tangents. Walls
+            # crossed transversely keep the existing crossing treatment.
+            oblique = segments[~(seg_h | seg_v)]
+            tangents = oblique[:, 2:] - oblique[:, :2]
+            lengths = np.linalg.norm(tangents, axis=1)
+            tangents /= lengths[:, None]
+            edge_vectors = coords[:, 2:] - coords[:, :2]
+            delta = coords[:, None, :2] - oblique[None, :, :2]
+            along = np.sum(delta * tangents, axis=2)
+            end = along + edge_vectors @ tangents.T
+            overlap = np.minimum(np.maximum(along, end), lengths) - np.maximum(np.minimum(along, end), 0)
+            cross = edge_vectors[:, :1] * tangents[:, 1] - edge_vectors[:, 1:] * tangents[:, 0]
+            parallel = np.abs(cross) <= 1e-4 * np.linalg.norm(edge_vectors, axis=1)[:, None]
+            distance = np.abs(delta[:, :, 0] * tangents[:, 1] - delta[:, :, 1] * tangents[:, 0])
+            d[:, ~(seg_h | seg_v)] = np.where(parallel & (overlap > eps), distance, np.inf)
         out[start:start + chunk_size] = np.min(d, axis=1)
     return out
 

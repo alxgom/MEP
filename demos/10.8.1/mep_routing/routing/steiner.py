@@ -10,6 +10,8 @@ from typing import Iterable, Sequence
 
 import numpy as np
 
+from mep_routing.geometry.directions import same_direction, travel_direction
+
 
 DEFAULT_HEURISTIC_DIRECTIONS = (
     (0.0, 0.0),
@@ -182,7 +184,7 @@ def _prune_leaves(graph: Graph, terminals: frozenset[int]) -> Graph:
     return tree
 
 
-def _simplify(tree: Graph, terminals: frozenset[int], positions: np.ndarray) -> Graph:
+def _simplify(tree: Graph, terminals: frozenset[int], positions: np.ndarray, *, diagonal=False) -> Graph:
     result = {node: dict(neighbours) for node, neighbours in tree.items()}
     changed = True
     while changed:
@@ -193,6 +195,9 @@ def _simplify(tree: Graph, terminals: frozenset[int], positions: np.ndarray) -> 
             left, right = sorted(result[node])
             p_left, p_right = positions[left], positions[right]
             same_axis = abs(p_left[0] - p_right[0]) <= 1e-6 or abs(p_left[1] - p_right[1]) <= 1e-6
+            if diagonal:
+                same_axis = same_direction(travel_direction(p_left, positions[node]),
+                                           travel_direction(positions[node], p_right))
             if not same_axis:
                 continue
             weight = result[node][left] + result[node][right]
@@ -205,11 +210,11 @@ def _simplify(tree: Graph, terminals: frozenset[int], positions: np.ndarray) -> 
     return result
 
 
-def _kou_tree(graph: Graph, terminals: tuple[int, ...], positions: np.ndarray, scale):
+def _kou_tree(graph: Graph, terminals: tuple[int, ...], positions: np.ndarray, scale, metric_path=None):
     complete = {terminal: {} for terminal in terminals}
     paths = {}
     for left, right in combinations(terminals, 2):
-        solved = _shortest_path(graph, positions, left, right, scale)
+        solved = metric_path(left, right) if metric_path else _shortest_path(graph, positions, left, right, scale)
         if solved is None:
             return None
         distance, path = solved
@@ -223,7 +228,7 @@ def _kou_tree(graph: Graph, terminals: tuple[int, ...], positions: np.ndarray, s
     for left, right, _weight in _edges(closure_tree):
         path = paths.get((left, right))
         if path is None:
-            solved = _shortest_path(graph, positions, left, right, scale)
+            solved = metric_path(left, right) if metric_path else _shortest_path(graph, positions, left, right, scale)
             if solved is None:
                 return None
             _distance, path = solved
@@ -259,6 +264,7 @@ def solve_steiner_tree(
     min_edge_size: float = 0.0,
     heuristic_directions: Sequence[tuple[float, float]] = DEFAULT_HEURISTIC_DIRECTIONS,
     euclidean: bool = False,
+    metric_path=None,
 ) -> SteinerTreeResult | None:
     """Approximate a minimum rectilinear tree connecting all terminal nodes.
 
@@ -282,11 +288,11 @@ def solve_steiner_tree(
     best_key = None
     terminals_set = frozenset(terminals)
     for order, scale in enumerate((None,) if euclidean else directions):
-        initial = _kou_tree(graph, terminals, positions, scale)
+        initial = _kou_tree(graph, terminals, positions, scale, metric_path)
         if initial is None:
             continue
         initial_count = len(_edges(initial))
-        simplified = _simplify(initial, terminals_set, positions)
+        simplified = _simplify(initial, terminals_set, positions, diagonal=euclidean)
         edges = _edges(simplified)
         if any(weight < min_edge_size for _u, _v, weight in edges):
             continue

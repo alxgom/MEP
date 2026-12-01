@@ -35,11 +35,16 @@ class GraphMode(IntEnum):
     STRAIGHT_SKELETON = 8
     UNION_STRAIGHT_SKELETON = 9
     HANNAN_UNION_STRAIGHT = 10
+    HANNAN_STRAIGHT_BOUNDARY = 11
+
+    @property
+    def angle_costs(self):
+        return self in (GraphMode.HANNAN_UNION_STRAIGHT, GraphMode.HANNAN_STRAIGHT_BOUNDARY)
 
     @property
     def uses_diagonals(self):
         return self in (GraphMode.MEDIAL_AXIS, GraphMode.HANNAN_MEDIAL,
-                        GraphMode.STRAIGHT_SKELETON, GraphMode.UNION_STRAIGHT_SKELETON, GraphMode.HANNAN_UNION_STRAIGHT)
+                        GraphMode.STRAIGHT_SKELETON, GraphMode.UNION_STRAIGHT_SKELETON) or self.angle_costs
 
 
 @dataclass(frozen=True)
@@ -216,18 +221,19 @@ class GraphLifecycle:
             return GraphBuildResult(runtime, int(mode), (perf_counter() - started) * 1000.0)
 
         access_points = [spec["access_point"] for spec in self.port_access_specs(machine_pins, machine_angle)]
-        if mode in (GraphMode.HANNAN, GraphMode.HANNAN_MEDIAL, GraphMode.HANNAN_UNION_STRAIGHT):
+        if mode in (GraphMode.HANNAN, GraphMode.HANNAN_MEDIAL) or mode.angle_costs:
             options = {}
             builder = build_hannan_variant
             if mode is not GraphMode.HANNAN:
                 corners = [machine_pins.get(name) for name in ("c_tl", "c_tr", "c_br", "c_bl")]
-                options = {"machine_polygon": Polygon(corners) if all(p is not None for p in corners) else None,
-                           "max_link_distance_mm": self.scaffold_spacing_mm}
+                options = {"machine_polygon": Polygon(corners) if all(p is not None for p in corners) else None}
                 if mode is GraphMode.HANNAN_MEDIAL:
                     builder = build_hannan_medial_variant
+                    options["max_link_distance_mm"] = self.scaffold_spacing_mm
                     options["sample_spacing_mm"] = self.medial_sample_spacing_mm
                 else:
                     builder = build_hannan_union_straight_variant
+                    options["include_holes"] = mode is GraphMode.HANNAN_UNION_STRAIGHT
             variant = builder(
                 template=self.hannan_template(shift_walls=shift_hannan_walls),
                 allowed_region=self.routing_region,
@@ -302,6 +308,7 @@ class GraphLifecycle:
                                       euclidean=mode.uses_diagonals,
                                       exact_access=mode.uses_diagonals or mode in (GraphMode.CELL_SKELETON, GraphMode.HANNAN_CELL),
                                       cells=variant.diagnostics.get("cells", ()))
+        runtime.env.angle_costs = mode.angle_costs
         return GraphBuildResult(runtime, int(mode), (perf_counter() - started) * 1000.0, variant)
 
     def apply_dynamic_obstacle(
@@ -334,4 +341,5 @@ class GraphLifecycle:
             euclidean=runtime.env.euclidean,
             exact_access=runtime.env.exact_access, cells=runtime.env.cells,
         )
+        env.angle_costs = runtime.env.angle_costs
         return DynamicGraphResult(env, blocked_nodes, blocked_edges)

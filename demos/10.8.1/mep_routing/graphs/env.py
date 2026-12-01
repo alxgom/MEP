@@ -13,3 +13,4 @@ class EnvView:
     euclidean: bool = False
     exact_access: bool = False
     cells: tuple = ()
+    angle_costs: bool = False

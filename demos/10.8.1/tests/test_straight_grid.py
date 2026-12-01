@@ -34,3 +34,22 @@ def test_room_partition_and_wall_axes_survive_machine_moves_and_respect_holes():
     assert cached_straight_grid.cache_info().hits == hits + 1
     assert all(region.difference(machine).covers(line) for line in lines(live))
     assert any((2250, 1150) in line.coords for line in lines(live))
+
+
+def test_angle_cost_and_clearance_for_an_oblique_edge():
+    import math
+    import numpy as np
+    from mep_routing.geometry.directions import bend_units
+    from mep_routing.routing.clearance import envelope_clearances
+    from mep_routing.geometry.distances import edge_parallel_segment_min_distances
+
+    direction = (math.cos(math.radians(30)), math.sin(math.radians(30)))
+    assert math.isclose(bend_units("E", direction, True), 1 / 3)
+    assert math.isclose(bend_units("W", direction, True), 5 / 3)
+    assert bend_units("E", "W", True) == 2
+    edge = [(100, 100, 900, 900)]
+    region = box(0, 0, 1000, 1000).difference(box(301, 295, 308, 299))
+    clearance = envelope_clearances(edge, region, None)
+    np.testing.assert_allclose(clearance, [math.sqrt(2)])
+    wall = [(150, 152, 300, 302)]
+    np.testing.assert_allclose(edge_parallel_segment_min_distances(edge, wall), [math.sqrt(2)])

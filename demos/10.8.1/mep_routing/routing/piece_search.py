@@ -14,7 +14,7 @@ import math
 from .clearance import weighted_edge_cost
 from .metrics import segment_metric_dir
 from .segments import add_port_stub_segment
-from mep_routing.geometry.directions import travel_direction, same_direction
+from mep_routing.geometry.directions import travel_direction, same_direction, bend_units
 
 
 @dataclass(frozen=True)
@@ -157,6 +157,7 @@ def run_piece_length_astar(
     if piece_policy is None:
         raise ValueError("length-aware search requires a PieceLengthPolicy")
     stats = stats if stats is not None else PieceSearchStats()
+    angular = getattr(env, "angle_costs", False)
     policy = piece_policy
     estimate_turns_fn = estimate_turns_fn or (lambda *_args: 0)
     targets = [item for pin in target_pin_names for item in pin_node_map.get(pin, ())]
@@ -263,7 +264,7 @@ def run_piece_length_astar(
             if finished is None or not policy.finish(finished):
                 stats.rejected_goals += 1
                 continue
-            goal_cost = cost + suffix_cost + (bend_cost if incoming is not None and not same_direction(incoming, target["in_dir"]) else 0.0)
+            goal_cost = cost + suffix_cost + bend_cost * bend_units(incoming, target["in_dir"], angular)
             if goal_cost < best_cost:
                 best_cost, best_index, best_target = goal_cost, index, target
         for neighbour, distance, direction, physical_length in geometry.adjacency.get(node, ()):
@@ -278,7 +279,7 @@ def run_piece_length_astar(
                 stats.rejected_turns += 1
                 continue
             edge_cost = weighted_edge_cost(edge_weights, node, neighbour, distance)
-            turn_cost = bend_cost if incoming is not None and direction is not None and not straight else 0.0
+            turn_cost = bend_cost * bend_units(incoming, direction, angular)
             if policy.weight_mm and not straight and not label.run[2] and physical_length >= 1:
                 turn_cost += policy.internal_penalty(label.run[1])
             push(neighbour, node, run, cost + edge_cost + turn_cost, index)

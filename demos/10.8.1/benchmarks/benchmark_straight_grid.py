@@ -14,13 +14,13 @@ from mep_routing.graphs import GraphMode
 from mep_routing.graphs.cells import cached_cell_template, cached_machine_cell_template
 from mep_routing.graphs.hybrid import _cached_join
 from mep_routing.graphs.medial import cached_medial_template
-from mep_routing.graphs.straight import cached_straight_grid
+from mep_routing.graphs.straight import cached_straight_grid, cached_skeleton_arcs
 
 
 def run(cases=3, repeats=3):
     modes = (GraphMode.REGULAR, GraphMode.HANNAN, GraphMode.MEDIAL_AXIS, GraphMode.CELL_SKELETON,
              GraphMode.HANNAN_CELL, GraphMode.STRAIGHT_SKELETON, GraphMode.UNION_STRAIGHT_SKELETON,
-             GraphMode.HANNAN_UNION_STRAIGHT)
+             GraphMode.HANNAN_UNION_STRAIGHT, GraphMode.HANNAN_STRAIGHT_BOUNDARY)
     rows = {mode: [] for mode in modes}
     for case in range(min(cases, len(app.REAL_DWELLING_SCENARIOS))):
         app.dwelling_source_idx, app.real_scenario_idx = 0, case
@@ -33,7 +33,7 @@ def run(cases=3, repeats=3):
             for mode in modes if repeat % 2 == 0 else reversed(modes):
                 lifecycle.clear_hannan_templates()
                 for cache in (cached_cell_template, cached_machine_cell_template, cached_medial_template,
-                              _cached_join, cached_straight_grid):
+                              _cached_join, cached_straight_grid, cached_skeleton_arcs):
                     cache.cache_clear()
                 first, moved = [lifecycle.build_selected(mode, p, angle) for p in pins]
                 rows[mode].append((first.elapsed_ms, moved.elapsed_ms))
