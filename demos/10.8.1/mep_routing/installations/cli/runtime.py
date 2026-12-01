@@ -227,11 +227,6 @@ class CliInteractiveRuntime:
         )
         if not return_enabled:
             grilles = replace(grilles, connections=grilles.supply)
-        if GraphMode(graph_mode).uses_diagonals and solver_backend_index in CLI_DIRECTED_BACKENDS:
-            return self._finish(
-                (), "Unsupported: Diagonal grids support Kou and line-graph metric MST; directed wall solvers remain orthogonal",
-                started, 0, grilles, pins, context_obstacles=context_obstacles,
-            )
         if grilles.missing_rooms:
             return self._finish(
                 (), f"Blocked: no valid CLI grille pair for {', '.join(grilles.missing_rooms)}",
@@ -356,7 +351,7 @@ class CliInteractiveRuntime:
         self, role, prepared, machine, pins, angle, grilles, context_obstacles,
         graph_mode, solver_backend_index, bend_penalty_mm,
         crossing_penalty_multiplier, prior_segments=(), start_mode_index=0,
-        minimum_segment_length_factor=1.0,
+        minimum_segment_length_factor=1.0, *, clearance_mm=CLI_MINIMUM_CENTERLINE_CLEARANCE_MM,
     ):
         connections = grilles.supply if role == "supply" else grilles.returns
         if not connections:
@@ -438,7 +433,7 @@ class CliInteractiveRuntime:
             body = cli_machine_footprint(pins)
             clearance = envelope_clearances(runtime.edge_coords, free, body)
             blocked = {tuple(sorted(runtime.edge_list[i][:2])) for i in
-                       np.flatnonzero(clearance < CLI_MINIMUM_CENTERLINE_CLEARANCE_MM - 1e-7)}
+                       np.flatnonzero(clearance < clearance_mm - 1e-7)}
             weighted_adjacency = {
                 u: [edge for edge in edges if tuple(sorted((u, edge[0]))) not in blocked]
                 for u, edges in weighted_adjacency.items()
@@ -491,7 +486,7 @@ class CliInteractiveRuntime:
             )
             directed = directed_solver(
                 runtime.nodes, weighted_adjacency, root_node, grilles.pairs_by_supply,
-                connections, bend_penalty_mm, **extra,
+                connections, bend_penalty_mm, angular=runtime.env.angle_costs, **extra,
             )
             if directed is None:
                 if length_stats is not None and length_stats.rejected_physical_tree:
@@ -532,6 +527,13 @@ class CliInteractiveRuntime:
                 if segment.kind == "tree":
                     envelope = LineString(segment.line).buffer(segment.width_mm / 2, cap_style="flat")
                     if not free.covers(envelope) or envelope.intersection(body).area > 1e-6:
+                        if machine_sizing and clearance_mm < machine_sizing.width_mm / 2:
+                            return self._solve_tree(
+                                role, prepared, machine, pins, angle, grilles, context_obstacles,
+                                graph_mode, solver_backend_index, bend_penalty_mm,
+                                crossing_penalty_multiplier, prior_segments, start_mode_index,
+                                minimum_segment_length_factor, clearance_mm=machine_sizing.width_mm / 2,
+                            )
                         self._length_failure = "Blocked: sized CLI tree intersects a hard obstacle"
                         return None
         if length_policy is not None and not validate_tree_lengths(

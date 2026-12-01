@@ -358,3 +358,13 @@ def test_soft_spacing_changes_terminal_choice_when_detour_costs_less_than_penalt
         policy = TreeLengthPolicy(100, True, preferred_mm=200, weight_mm=weight)
         _, selected = solve_length_steiner(graph, 0, ("a",), 0, policy)
         assert selected == {"a": winner}
+
+
+def test_diagonal_bend_cost_at_grid_node_and_grille():
+    graph = prepared(((0, 0), (100, 0), (200, 100)), ((0, 1), (1, 2)),
+                     {"a": [2]}, walls={("a", 2): (300, 100)})
+    length = 200 + math.hypot(100, 100)
+    for angular, turns in ((True, 1), (False, 2)):
+        tree, _ = solve_length_steiner(graph, 0, ("a",), 4000, TreeLengthPolicy(100),
+                                       angular=angular)
+        assert tree.score.total == pytest.approx(length + turns * 4000)

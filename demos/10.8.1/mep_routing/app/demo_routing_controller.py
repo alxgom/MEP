@@ -273,9 +273,6 @@ class DemoRoutingController:
                     penalty = state.yellow_placement_penalty_mm if yellow else 0
                     status = f"{zone} pose (+{penalty} mm) · score {outcome.placement.score:,.0f}"
                     pose.set(outcome.placement.center, outcome.placement.angle_degrees)
-                    state.graph_type_idx = a.CLI_INSTALLATION.graph_modes.index(a.cli_runtime.virtual_placement.graph_mode)
-                    state.router_backend_idx = a.cli_runtime.virtual_placement.backend_index
-                    state.room_start_mode_idx = 1
                 message = (f"{status} at {pose.angle_degrees:g}° · {outcome.ranked}/{outcome.feasible} ranked "
                            f"· {outcome.verified} checked · {outcome.elapsed_ms:.0f} ms")
                 a.observation.set_transient_message(message)

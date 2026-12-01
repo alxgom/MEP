@@ -11,6 +11,7 @@ from functools import cache
 import heapq
 import math
 
+from mep_routing.geometry.directions import bend_units, same_direction
 from mep_routing.routing import SteinerScore, SteinerTreeResult
 
 from .fittings import FittingCounts, count_tree_fittings, junction_fitting_count
@@ -65,7 +66,9 @@ class TreeLengthPolicy:
         previous, achieved = run
         if length <= 1e-7:
             return run
-        if previous is not None and previous != direction:
+        if same_direction(previous, direction):
+            direction = previous
+        elif previous is not None:
             # A reversal cannot manufacture a long straight piece.
             if sum(a * b for a, b in zip(previous, direction)) < -0.999999:
                 return None
@@ -155,15 +158,15 @@ def rank_length_steiner_roots(prepared, roots, names, bend_penalty, policy, *, f
 
 
 def solve_length_steiner(prepared, root, names, bend_penalty, policy, *,
-                         root_prefix=(), stats=None, fitting_weight=0.0):
+                         root_prefix=(), stats=None, fitting_weight=0.0, angular=False):
     return _search_length_steiner(
         prepared, ((root, root_prefix),), names, bend_penalty, policy,
-        stats=stats, fitting_weight=fitting_weight,
+        stats=stats, fitting_weight=fitting_weight, angular=angular,
     )
 
 
 def _search_length_steiner(prepared, roots, names, bend_penalty, policy, *,
-                           stats=None, fitting_weight=0.0, rank_only=False):
+                           stats=None, fitting_weight=0.0, rank_only=False, angular=False):
     """Use the baseline's weighted arcs and terminal costs, adding feasibility.
 
     Tee resets are available exclusively to subset merges, never ordinary
@@ -229,13 +232,13 @@ def _search_length_steiner(prepared, roots, names, bend_penalty, policy, *,
                                     (current in starts and direction is None)):
             reset_indices[current] = intern((node, incoming, None, 0.0))
         for edge in graph.get(node, ()):
-            nxt, cost_direction = int(edge[0]), str(edge[2])
+            nxt, cost_direction = int(edge[0]), edge[2]
             updated = policy.advance((direction, length), *geometry[(node, nxt)])
             if updated is None:
                 continue
             following = intern((nxt, cost_direction, *updated))
             cost = float(edge[1]) + (
-                float(bend_penalty) if incoming is not None and incoming != cost_direction else 0.0
+                bend_penalty * bend_units(incoming, cost_direction, angular)
             )
             if fitting_weight and geometry[(node, nxt)][1] > 1e-7 and direction is not None and direction != updated[0]:
                 cost += fitting_weight
@@ -311,10 +314,9 @@ def _search_length_steiner(prepared, roots, names, bend_penalty, policy, *,
                 if run is None or not (policy.complete(run) or at_tee):
                     continue
                 value = connector[1] + (
-                    float(bend_penalty) if connector[1] > 1e-7 and incoming is not None
-                    and incoming != cost_direction else 0.0
+                    bend_penalty * bend_units(incoming, cost_direction, angular)
                 )
-                if fitting_weight and connector[1] > 1e-7 and direction is not None and direction != connector[0]:
+                if fitting_weight and connector[1] > 1e-7 and direction is not None and not same_direction(direction, connector[0]):
                     value += fitting_weight
                 if close:
                     if direction is not None and direction != run[0]:

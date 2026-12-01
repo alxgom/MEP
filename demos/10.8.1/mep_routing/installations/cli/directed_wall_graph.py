@@ -7,7 +7,7 @@ import heapq
 import math
 
 import numpy as np
-from mep_routing.geometry.directions import travel_direction
+from mep_routing.geometry.directions import bend_units, travel_direction
 from mep_routing.routing import SteinerScore, SteinerTreeResult
 
 
@@ -28,7 +28,7 @@ class _PreparedWallGraph:
 
 
 def _direction(a, b):
-    return str(travel_direction(a, b))
+    return travel_direction(a, b)
 
 
 def _prepare_wall_graph(nodes, adjacency, pairs_by_supply, connections):
@@ -62,13 +62,12 @@ def _selected_connections(pairs_by_supply, positions, wall_points, selected_node
     return tuple(selected)
 
 
-def _terminal_cost(position, wall, incoming, bend_penalty):
+def _terminal_cost(position, wall, incoming, bend_penalty, angular=False):
     length = math.dist(position[:2], wall)
-    turns = length > 1e-7 and incoming is not None and incoming != _direction(position, wall)
-    return length + (float(bend_penalty) if turns else 0.0)
+    return length + bend_penalty * bend_units(incoming, _direction(position, wall), angular)
 
 
-def solve_directed_wall_tree(nodes, adjacency, root, pairs_by_supply, connections, bend_penalty):
+def solve_directed_wall_tree(nodes, adjacency, root, pairs_by_supply, connections, bend_penalty, *, angular=False):
     """Baseline: unite independent turn-aware root-to-terminal paths."""
     prepared = _prepare_wall_graph(nodes, adjacency, pairs_by_supply, connections)
     if prepared is None:
@@ -84,13 +83,13 @@ def solve_directed_wall_tree(nodes, adjacency, root, pairs_by_supply, connection
         incoming = state[1]
         for edge in result_adj.get(node, ()):
             nxt, weight = int(edge[0]), float(edge[1])
-            direction = str(edge[2])
-            value = cost + weight + (float(bend_penalty) if incoming and incoming != direction else 0.0)
+            direction = edge[2]
+            value = cost + weight + bend_penalty * bend_units(incoming, direction, angular)
             following = (nxt, direction)
             if value < best.get(following, math.inf):
                 best[following] = value
                 parent[following] = state
-                heapq.heappush(queue, (value, nxt, direction, following))
+                heapq.heappush(queue, (value, nxt, str(direction), following))
 
     union, selected_nodes, selected_costs = set(), {}, []
     for name, choices in candidates.items():
@@ -99,7 +98,7 @@ def solve_directed_wall_tree(nodes, adjacency, root, pairs_by_supply, connection
             return None
         def total(state):
             node, incoming = state
-            return best[state] + _terminal_cost(positions[node], wall_points[(name, node)], incoming, bend_penalty)
+            return best[state] + _terminal_cost(positions[node], wall_points[(name, node)], incoming, bend_penalty, angular)
 
         state = min(states, key=total)
         selected_costs.append(total(state))
@@ -129,7 +128,7 @@ def solve_directed_wall_tree(nodes, adjacency, root, pairs_by_supply, connection
 
 
 def solve_directed_wall_steiner(nodes, adjacency, root, pairs_by_supply, connections, bend_penalty,
-                               *, length_policy=None, root_prefix=(), stats=None, fitting_weight=0.0):
+                               *, angular=False, length_policy=None, root_prefix=(), stats=None, fitting_weight=0.0):
     """Exact directed-Steiner subset DP on the turn-aware line graph."""
     if fitting_weight and length_policy is None:
         raise ValueError("fitting perturbation requires the hard-length solver")
@@ -141,7 +140,7 @@ def solve_directed_wall_steiner(nodes, adjacency, root, pairs_by_supply, connect
 
         solved = solve_length_steiner(
             prepared, root, tuple(item.route_name for item in connections), bend_penalty,
-            length_policy, root_prefix=root_prefix, stats=stats, fitting_weight=fitting_weight,
+            length_policy, angular=angular, root_prefix=root_prefix, stats=stats, fitting_weight=fitting_weight,
         )
         if solved is None:
             return None
@@ -156,8 +155,8 @@ def solve_directed_wall_steiner(nodes, adjacency, root, pairs_by_supply, connect
     states = {(int(root), None)}
     for u, edges in graph.items():
         for edge in edges:
-            states.add((int(edge[0]), str(edge[2])))
-    states = tuple(sorted(states, key=lambda value: (value[0], value[1] or "")))
+            states.add((int(edge[0]), edge[2]))
+    states = tuple(sorted(states, key=lambda value: (value[0], str(value[1] or ""))))
     state_index = {state: index for index, state in enumerate(states)}
     states_at_node = {}
     for index, state in enumerate(states):
@@ -166,12 +165,12 @@ def solve_directed_wall_steiner(nodes, adjacency, root, pairs_by_supply, connect
     reverse = [[] for _ in states]
     for index, (node, incoming) in enumerate(states):
         for edge in graph.get(node, ()):
-            nxt, direction = int(edge[0]), str(edge[2])
+            nxt, direction = int(edge[0]), edge[2]
             following = state_index.get((nxt, direction))
             if following is None:
                 continue
             cost = float(edge[1]) + (
-                float(bend_penalty) if incoming is not None and incoming != direction else 0.0
+                bend_penalty * bend_units(incoming, direction, angular)
             )
             reverse[following].append((index, cost, node, nxt))
 
@@ -183,7 +182,7 @@ def solve_directed_wall_steiner(nodes, adjacency, root, pairs_by_supply, connect
         for node in prepared.candidates[name]:
             wall = prepared.wall_points[(name, node)]
             for state in states_at_node.get(node, ()):
-                value = _terminal_cost(positions[node], wall, states[state][1], bend_penalty)
+                value = _terminal_cost(positions[node], wall, states[state][1], bend_penalty, angular)
                 if value < costs[mask].get(state, math.inf):
                     costs[mask][state] = value
                     choices[mask][state] = ("terminal", name, node)

@@ -103,7 +103,7 @@ def test_hard_steiner_dropdown_selects_wall_candidates_and_preserves_mode():
     assert state.cli.router_backend_idx == 8
 
 
-def test_cli_boundary_grid_dropdown_after_virtual_placement_selects_compatible_router():
+def test_cli_boundary_grid_dropdown_preserves_selected_router():
     from mep_routing.graphs import GraphMode
 
     state = WorkbenchState.create()
@@ -116,7 +116,7 @@ def test_cli_boundary_grid_dropdown_after_virtual_placement_selects_compatible_r
     facade.handle_solver_dropdown_click((control[0] + 1, control[1] + 1))
     row = options[CLI_INSTALLATION.graph_modes.index(GraphMode.HANNAN_STRAIGHT_BOUNDARY)]
     assert facade.handle_solver_dropdown_click((row[0] + 1, row[1] + 1)) == (True, True, "graph")
-    assert state.cli.router_backend_idx == 2 and state.cli.room_start_mode_idx == 0
+    assert state.cli.router_backend_idx == 7 and state.cli.room_start_mode_idx == 1
     dropdowns = {d.key: d for d in facade.solver_dropdowns()}
-    assert [option.key for option in dropdowns["router"].options] == ["0", "1", "2"]
-    assert [option.key for option in dropdowns["starts"].options] == ["0"]
+    assert [option.key for option in dropdowns["router"].options] == list(map(str, range(len(CLI_INSTALLATION.search_backend_labels))))
+    assert [option.key for option in dropdowns["starts"].options] == ["0", "1"]
