@@ -69,7 +69,7 @@ def draw_placement_cell_grid(screen, grid, candidates, viewport):
 
     previous_clip = screen.get_clip()
     screen.set_clip(previous_clip.clip(viewport.canvas_rect))
-    for left, bottom, right, top in grid.diagnostics["cells"]:
+    for left, bottom, right, top in grid.diagnostics.get("cells", ()):
         x0, y0 = viewport.to_screen(left, top)
         x1, y1 = viewport.to_screen(right, bottom)
         pygame.draw.rect(screen, (153, 159, 174), (x0, y0, x1 - x0, y1 - y0), 1)

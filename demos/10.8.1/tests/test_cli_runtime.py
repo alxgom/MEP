@@ -517,7 +517,8 @@ def test_cli_core_workflow_places_at_the_requested_rotation():
     assert placement.angle_degrees == 270
 
 
-def test_cli_virtual_placement_publishes_a_verified_hybrid_grid_pose():
+@pytest.mark.parametrize("candidate_mode", (GraphMode.HANNAN_CELL, GraphMode.HANNAN_STRAIGHT_BOUNDARY))
+def test_cli_virtual_placement_publishes_a_verified_hybrid_grid_pose(candidate_mode):
     prepared = _prepared()
     machine = CLI_INSTALLATION.default_machine
     runtime = CliInteractiveRuntime(
@@ -525,10 +526,10 @@ def test_cli_virtual_placement_publishes_a_verified_hybrid_grid_pose():
         TerminalRuntimeConfig(100, 100, 300),
     )
     mask = CliPlacementMasks().get(prepared, machine, 90, runtime.supply_exit_dimensions(machine, 1))
-    outcome = runtime.place_machine_steiner(prepared, machine, 90, mask)
+    outcome = runtime.place_machine_steiner(prepared, machine, 90, mask, candidate_mode=candidate_mode)
     assert outcome.placement == runtime.last_placement
     assert outcome.placement is not None and outcome.placement.angle_degrees == 90
-    assert outcome.placement.center in dict(runtime.virtual_placement.screened_centers(prepared, mask))
+    assert outcome.placement.center in dict(runtime.virtual_placement.screened_centers(prepared, mask, candidate_mode))
     assert 1 <= outcome.verified <= 10 and outcome.ranked > 1
     routed = runtime.solve(
         prepared, machine, outcome.placement.center, 90, return_enabled=False,
@@ -563,3 +564,19 @@ def test_cli_virtual_placement_switches_at_the_verified_route_score_gap():
             solver_backend_index=7, start_mode_index=1,
         )
         assert placement.score == pytest.approx(CliRouteAnalysis(4000, 5).score(result.routes) + penalty)
+
+
+def test_switching_virtual_source_grids_refreshes_centers_on_the_same_mask():
+    prepared = _prepared()
+    machine = CLI_INSTALLATION.default_machine
+    runtime = CliInteractiveRuntime(
+        CLI_INSTALLATION, CommonGraphConfig(200, 600, 100, 0, 200),
+        TerminalRuntimeConfig(100, 100, 300),
+    )
+    search = runtime.virtual_placement
+    mask = CliPlacementMasks().get(prepared, machine, 90, runtime.supply_exit_dimensions(machine, 1))
+    cell = search.screened_centers(prepared, mask, GraphMode.HANNAN_CELL)
+    skeleton = search.screened_centers(prepared, mask, GraphMode.HANNAN_STRAIGHT_BOUNDARY)
+    assert set(skeleton) != set(cell)
+    assert search.screened_centers(prepared, mask, GraphMode.HANNAN_STRAIGHT_BOUNDARY) is skeleton
+    assert search.screened_centers(prepared, mask, GraphMode.HANNAN_CELL) == cell

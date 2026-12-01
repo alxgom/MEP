@@ -115,7 +115,7 @@ class WorkbenchEventAdapter:
         a = self.app
         angle = a.rotate_active_machine(delta)
         if (a.installation_header_state.active == "cli"
-                and a.workbench_state.cli.auto_placement_mode_idx == a.CLI_INSTALLATION.virtual_placement_mode_index):
+                and a.CLI_INSTALLATION.placement_candidate_mode(a.workbench_state.cli.auto_placement_mode_idx) is not None):
             self.state.needs_auto_placement = True
             return
         self._solve()

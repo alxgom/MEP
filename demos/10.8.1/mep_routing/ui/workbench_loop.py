@@ -70,8 +70,8 @@ def _render(app, screen, clock, fonts, state):
     sal_fit_heatmap = active == "sal" and workbench.sal.show_placement_mask
     sal_heatmap = app.show_heatmap and active_view.can("placement_overlay")
     cli_heatmap = active == "cli" and workbench.cli.show_placement_mask
-    virtual_placement = (active == "cli"
-                         and workbench.cli.auto_placement_mode_idx == app.CLI_INSTALLATION.virtual_placement_mode_index)
+    candidate_mode = app.CLI_INSTALLATION.placement_candidate_mode(workbench.cli.auto_placement_mode_idx) if active == "cli" else None
+    virtual_placement = candidate_mode is not None
     viewport = app.canvas_ui.viewport
     placement_mask = None
     placement_outlines = ()
@@ -93,9 +93,10 @@ def _render(app, screen, clock, fonts, state):
                 machine_fill_alpha = 92
             if workbench.cli.show_placement_cells and virtual_placement:
                 search = app.cli_runtime.virtual_placement
-                placement_cell_grid = search.candidate_grid(dwelling_state.active.prepared)
-                placement_candidates = search.screened_centers(dwelling_state.active.prepared, placement_mask)
-                placement_cell_label = f"Hanan + Cell · {len(placement_candidates)} candidates"
+                placement_cell_grid = search.candidate_grid(dwelling_state.active.prepared, candidate_mode)
+                placement_candidates = search.screened_centers(dwelling_state.active.prepared, placement_mask, candidate_mode)
+                grid_name = app.CLI_INSTALLATION.graph_labels[app.CLI_INSTALLATION.graph_modes.index(candidate_mode)]
+                placement_cell_label = f"{grid_name} · {len(placement_candidates)} candidates"
             elif workbench.cli.show_placement_cells:
                 room_aware = workbench.cli.room_aware_placement_cells
                 placement_cell_grid = runtime.placement_cell_grid(dwelling_state.active, room_aware=room_aware)

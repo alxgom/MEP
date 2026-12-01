@@ -248,7 +248,8 @@ class DemoRoutingController:
             machine_key = a.installation_ui_session.selected_keys["cli"]
             machine = a.CLI_INSTALLATION.machine_catalog.value(machine_key)
             pose = a.workbench_state.installation("cli").pose
-            if state.auto_placement_mode_idx == a.CLI_INSTALLATION.virtual_placement_mode_index:
+            candidate_mode = a.CLI_INSTALLATION.placement_candidate_mode(state.auto_placement_mode_idx)
+            if candidate_mode is not None:
                 header = a.installation_header_state
                 runs = a.workbench_state.runs
                 context = installation_context_obstacles(
@@ -263,7 +264,7 @@ class DemoRoutingController:
                     minimum_segment_length_factor=state.minimum_segment_length_factor,
                     bend_penalty_mm=state.bend_penalty_mm,
                     crossing_penalty_multiplier=state.crossing_penalty_multiplier,
-                    yellow_placement_penalty_mm=state.yellow_placement_penalty_mm,
+                    yellow_placement_penalty_mm=state.yellow_placement_penalty_mm, candidate_mode=candidate_mode,
                 )
                 status = outcome.status
                 if outcome.placement is not None:

@@ -93,6 +93,10 @@ def test_cli_auto_placement_hotkeys_update_only_cli_mode():
     rerun = controller.apply_routing_key_command(_pygame_keys().K_a)
     assert rerun.needs_auto_placement is True
     assert app.workbench_state.cli.auto_placement_mode_idx == 2
+    controller.apply_routing_key_command(_pygame_keys().K_p)
+    assert app.workbench_state.cli.auto_placement_mode_idx == 3
+    assert controller.apply_routing_key_command(_pygame_keys().K_a).needs_auto_placement
+    assert app.workbench_state.cli.auto_placement_mode_idx == 3
     manual = controller.apply_routing_key_command(_pygame_keys().K_p)
     automatic = controller.apply_routing_key_command(_pygame_keys().K_a)
 

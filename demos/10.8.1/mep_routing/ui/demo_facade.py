@@ -147,7 +147,7 @@ class DemoUiFacade:
                 a.installation_ui_session = transition.session
                 dwelling = a.workbench_state.dwelling.active
                 if active == "cli" and transition.changed and dwelling is not None:
-                    if a.workbench_state.cli.auto_placement_mode_idx == a.CLI_INSTALLATION.virtual_placement_mode_index:
+                    if a.CLI_INSTALLATION.placement_candidate_mode(a.workbench_state.cli.auto_placement_mode_idx) is not None:
                         a.routing_controller.auto_place()
                         return True, transition.runtime_invalidation_required
                     placement = a.cli_runtime.place_machine(

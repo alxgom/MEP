@@ -776,3 +776,5 @@ comparison across real dwellings and machine poses.
 
 Run `python benchmarks/benchmark_straight_grid.py` to compare complete grid
 builds, including runtime assembly, at the same initial and moved poses.
+
+In CLI, press **P** to select **Virtual source (Hanan + boundary skeleton)** and **A** to place at the displayed rotation. **V** shows the fit map and **Shift+G** toggles the candidate grid over it. This mode takes machine centers from the static boundary hybrid. Core Simple and Steiner min + fittings rank and verify the supply route.

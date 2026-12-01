@@ -41,29 +41,31 @@ class CliVirtualPlacementSearch:
         self.graph_config = graph_config
         self.terminal_config = terminal_config
         self._dwelling = None
+        self._candidate_mode = None
         self._grid = None
         self._centers = ()
         self._mask = None
         self._screened = ()
 
-    def candidate_grid(self, dwelling):
-        if dwelling is not self._dwelling:
+    def candidate_grid(self, dwelling, candidate_mode=GraphMode.HANNAN_CELL):
+        if dwelling is not self._dwelling or candidate_mode != self._candidate_mode:
             static = replace(dwelling, terminals={}, wet_room_names=[])
             profile = InstallationGraphProfile(lambda _pins, _angle: ())
             workspace = create_active_dwelling(
                 static, self.graph_config, profile, self.terminal_config,
             ).workspace
-            grid = workspace.build_selected(GraphMode.HANNAN_CELL, {}, 0)
+            grid = workspace.build_selected(candidate_mode, {}, 0)
             self._grid = grid.variant if grid is not None else None
             self._centers = tuple(sorted({
                 (round(float(x)), round(float(y))) for x, y in self._grid.nodes
             })) if self._grid is not None else ()
+            self._candidate_mode = candidate_mode
             self._dwelling = dwelling
             self._mask = None
         return self._grid
 
-    def screened_centers(self, dwelling, mask):
-        self.candidate_grid(dwelling)
+    def screened_centers(self, dwelling, mask, candidate_mode=GraphMode.HANNAN_CELL):
+        self.candidate_grid(dwelling, candidate_mode)
         if mask is not self._mask:
             self._screened = tuple(
                 (point, status) for point in self._centers
@@ -73,11 +75,11 @@ class CliVirtualPlacementSearch:
         return self._screened
 
     def rank(self, dwelling, machine, angle, mask, grilles, exit_dimensions, minimum_length_mm,
-             bend_penalty_mm, context_obstacles):
+             bend_penalty_mm, context_obstacles, candidate_mode=GraphMode.HANNAN_CELL):
         length, width = exit_dimensions
         obstacles = (*dwelling.columns, *dwelling.shafts, *context_obstacles)
         candidates = []
-        for center, _status in self.screened_centers(dwelling, mask):
+        for center, _status in self.screened_centers(dwelling, mask, candidate_mode):
             pins = cli_machine_pins(machine, center, angle)
             body = cli_machine_footprint(pins)
             if not dwelling.routing_region_base.covers(body) or any(body.intersects(o) for o in obstacles):

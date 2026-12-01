@@ -124,7 +124,7 @@ class CliInteractiveRuntime:
     def place_machine_steiner(self, dwelling, machine, angle, mask, *,
                               minimum_segment_length_factor=1.0, bend_penalty_mm=4000.0,
                               crossing_penalty_multiplier=5.0, context_obstacles=(),
-                              yellow_placement_penalty_mm=0):
+                              yellow_placement_penalty_mm=0, candidate_mode=GraphMode.HANNAN_CELL):
         started = perf_counter()
         ranked, feasible, verified = (), 0, 0
         if self.last_placement is not None and self.last_placement.green_score_gap_mm is not None:
@@ -149,7 +149,7 @@ class CliInteractiveRuntime:
         dimensions = self.supply_exit_dimensions(machine, minimum_segment_length_factor)
         ranked, feasible = self.virtual_placement.rank(
             dwelling, machine, angle, mask, grilles, dimensions,
-            dimensions[1] * minimum_segment_length_factor, bend_penalty_mm, context_obstacles,
+            dimensions[1] * minimum_segment_length_factor, bend_penalty_mm, context_obstacles, candidate_mode,
         )
         if not ranked:
             return outcome("No outlet can serve all supply grilles on the shared graph")

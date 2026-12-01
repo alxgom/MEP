@@ -49,7 +49,14 @@ CLI_LENGTH_BACKENDS = (5, *CLI_TEE_LENGTH_BACKENDS)
 CLI_DIRECTED_BACKENDS = (3, 4, *CLI_LENGTH_BACKENDS)
 CLI_HEURISTIC_MODE_LABELS = ("Shortest-path distance",)
 CLI_START_MODE_LABELS = ("Grille center", "Wall candidates")
-CLI_AUTO_PLACEMENT_LABELS = ("Manual", "Routing-Core Workflow", "Virtual source (Hanan + Cell)")
+CLI_PLACEMENT_GRIDS = {
+    2: GraphMode.HANNAN_CELL,
+    3: GraphMode.HANNAN_STRAIGHT_BOUNDARY,
+}
+CLI_AUTO_PLACEMENT_LABELS = (
+    "Manual", "Routing-Core Workflow", "Virtual source (Hanan + Cell)",
+    "Virtual source (Hanan + boundary skeleton)",
+)
 
 
 @dataclass(frozen=True)
@@ -74,6 +81,9 @@ class CliInstallationDefinition:
     minimum_segment_length_factor_min: float = 0.25
     minimum_segment_length_factor_max: float = 3.0
     minimum_segment_length_factor_step: float = 0.05
+
+    def placement_candidate_mode(self, placement_index):
+        return CLI_PLACEMENT_GRIDS.get(placement_index)
 
     @property
     def default_machine(self) -> CliMachine:
