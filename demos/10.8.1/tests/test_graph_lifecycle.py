@@ -82,3 +82,18 @@ def test_dynamic_obstacle_preserves_terminal_node_when_it_matches_graph_node():
     assert result.blocked_node_count == 0
     assert result.blocked_edge_count == 0
     assert result.env.adj[1] == [(0, 10.0, "W"), (2, 10.0, "E")]
+
+
+def test_union_skeleton_crosses_shared_room_seam_as_one_trunk():
+    from mep_routing.graphs import GraphMode
+
+    lifecycle = make_lifecycle()
+    lifecycle.routing_region = box(0, 0, 4000, 2000)
+    lifecycle.room_polygons = (box(0, 0, 2000, 2000), box(2000, 0, 4000, 2000))
+    lifecycle.terminals = {}
+    room = lifecycle.build_selected(GraphMode.STRAIGHT_SKELETON, {}, 0).variant
+    union = lifecycle.build_selected(GraphMode.UNION_STRAIGHT_SKELETON, {}, 0).variant
+    assert room.diagnostics["arcs"] == 8
+    assert union.diagnostics["arcs"] == 5
+    assert any({tuple(union.nodes[u]), tuple(union.nodes[v])} == {(1000, 1000), (3000, 1000)}
+               for u, v, *_ in union.edges)

@@ -96,8 +96,9 @@ class GraphBuildSession:
                 f"[Routing-Core Simple Port] axes={len(variant.axes_x)}x{len(variant.axes_y)} "
                 f"nodes={len(variant.nodes)} edges={len(variant.edges)} in {result.elapsed_ms:.1f}ms"
             )
-        elif mode is GraphMode.STRAIGHT_SKELETON:
-            self.report(f"[Straight Skeleton + inwall] {variant.diagnostics['arcs']} skeleton arcs, "
+        elif mode in (GraphMode.STRAIGHT_SKELETON, GraphMode.UNION_STRAIGHT_SKELETON):
+            scope = "Union" if mode is GraphMode.UNION_STRAIGHT_SKELETON else "Room"
+            self.report(f"[{scope} Straight Skeleton + inwall] {variant.diagnostics['arcs']} skeleton arcs, "
                         f"{len(variant.nodes)} nodes, {len(variant.edges)} edges in {result.elapsed_ms:.1f}ms")
         elif mode is GraphMode.MEDIAL_AXIS:
             self.report(

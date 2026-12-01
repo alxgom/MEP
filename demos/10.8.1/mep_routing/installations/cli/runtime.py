@@ -224,7 +224,7 @@ class CliInteractiveRuntime:
         )
         if not return_enabled:
             grilles = replace(grilles, connections=grilles.supply)
-        if GraphMode(graph_mode) in (GraphMode.MEDIAL_AXIS, GraphMode.HANNAN_MEDIAL, GraphMode.STRAIGHT_SKELETON) and solver_backend_index in CLI_DIRECTED_BACKENDS:
+        if GraphMode(graph_mode).uses_diagonals and solver_backend_index in CLI_DIRECTED_BACKENDS:
             return self._finish(
                 (), "Unsupported: Diagonal grids support Kou and line-graph metric MST; directed wall solvers remain orthogonal",
                 started, 0, grilles, pins, context_obstacles=context_obstacles,

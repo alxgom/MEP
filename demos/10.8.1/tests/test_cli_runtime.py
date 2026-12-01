@@ -381,6 +381,14 @@ def test_cli_runtime_supports_its_declared_graph_modes(graph_mode):
         return_enabled=False, graph_mode=graph_mode,
     )
 
+    if graph_mode is GraphMode.UNION_STRAIGHT_SKELETON:
+        # This rectangular dwelling has no inwall edges. At 0 degrees the
+        # exact outlet has no legal outgoing edge on the five-arc skeleton.
+        assert result.status == "Blocked: no Cli supply tree"
+        result = runtime.solve(
+            _prepared(), CLI_INSTALLATION.default_machine, (3000, 3500), 90,
+            return_enabled=False, graph_mode=graph_mode,
+        )
     assert result.routes
     assert runtime.aligned_polygon_projection(result).conducto_polygons
 

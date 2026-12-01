@@ -33,6 +33,12 @@ class GraphMode(IntEnum):
     HANNAN_MEDIAL = 6
     HANNAN_CELL = 7
     STRAIGHT_SKELETON = 8
+    UNION_STRAIGHT_SKELETON = 9
+
+    @property
+    def uses_diagonals(self):
+        return self in (GraphMode.MEDIAL_AXIS, GraphMode.HANNAN_MEDIAL,
+                        GraphMode.STRAIGHT_SKELETON, GraphMode.UNION_STRAIGHT_SKELETON)
 
 
 @dataclass(frozen=True)
@@ -245,7 +251,8 @@ class GraphLifecycle:
                 epsilon_mm=self.epsilon_mm,
                 scaffold_spacing_mm=self.scaffold_spacing_mm,
             )
-        elif mode in (GraphMode.MEDIAL_AXIS, GraphMode.CELL_SKELETON, GraphMode.HANNAN_CELL, GraphMode.STRAIGHT_SKELETON):
+        elif mode in (GraphMode.MEDIAL_AXIS, GraphMode.CELL_SKELETON, GraphMode.HANNAN_CELL,
+                      GraphMode.STRAIGHT_SKELETON, GraphMode.UNION_STRAIGHT_SKELETON):
             required = list(self.terminals.values()) + access_points
             # Preserve the existing explicit shaft-face entry semantics.
             if self.shaft_extraction is not None:
@@ -258,9 +265,10 @@ class GraphLifecycle:
             builder = build_medial_variant if mode is GraphMode.MEDIAL_AXIS else build_cell_variant
             options = ({"sample_spacing_mm": self.medial_sample_spacing_mm}
                        if mode is GraphMode.MEDIAL_AXIS else self._cell_options())
-            if mode is GraphMode.STRAIGHT_SKELETON:
+            if mode in (GraphMode.STRAIGHT_SKELETON, GraphMode.UNION_STRAIGHT_SKELETON):
                 builder = build_straight_variant
-                options = dict(rooms=self.room_polygons, walls=self.walls, wall_offset_mm=self.wall_clearance_mm,
+                options = dict(rooms=self.room_polygons if mode is GraphMode.STRAIGHT_SKELETON else (),
+                               walls=self.walls, wall_offset_mm=self.wall_clearance_mm,
                                max_link_distance_mm=self.scaffold_spacing_mm)
             if mode is GraphMode.HANNAN_CELL:
                 builder = build_hannan_cell_variant
@@ -287,9 +295,8 @@ class GraphLifecycle:
                 axis_clearance_mm=self.simple_axis_clearance_mm,
             ))
         runtime = self.commit_runtime(variant.nodes, variant.edges, machine_pins, machine_angle,
-                                      euclidean=mode in (GraphMode.MEDIAL_AXIS, GraphMode.HANNAN_MEDIAL, GraphMode.STRAIGHT_SKELETON),
-                                      exact_access=mode in (GraphMode.MEDIAL_AXIS, GraphMode.CELL_SKELETON,
-                                                           GraphMode.HANNAN_MEDIAL, GraphMode.HANNAN_CELL, GraphMode.STRAIGHT_SKELETON),
+                                      euclidean=mode.uses_diagonals,
+                                      exact_access=mode.uses_diagonals or mode in (GraphMode.CELL_SKELETON, GraphMode.HANNAN_CELL),
                                       cells=variant.diagnostics.get("cells", ()))
         return GraphBuildResult(runtime, int(mode), (perf_counter() - started) * 1000.0, variant)
 
