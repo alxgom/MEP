@@ -19,7 +19,8 @@ from mep_routing.graphs.straight import cached_straight_grid
 
 def run(cases=3, repeats=3):
     modes = (GraphMode.REGULAR, GraphMode.HANNAN, GraphMode.MEDIAL_AXIS, GraphMode.CELL_SKELETON,
-             GraphMode.HANNAN_CELL, GraphMode.STRAIGHT_SKELETON, GraphMode.UNION_STRAIGHT_SKELETON)
+             GraphMode.HANNAN_CELL, GraphMode.STRAIGHT_SKELETON, GraphMode.UNION_STRAIGHT_SKELETON,
+             GraphMode.HANNAN_UNION_STRAIGHT)
     rows = {mode: [] for mode in modes}
     for case in range(min(cases, len(app.REAL_DWELLING_SCENARIOS))):
         app.dwelling_source_idx, app.real_scenario_idx = 0, case

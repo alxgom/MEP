@@ -97,3 +97,22 @@ def test_union_skeleton_crosses_shared_room_seam_as_one_trunk():
     assert union.diagnostics["arcs"] == 5
     assert any({tuple(union.nodes[u]), tuple(union.nodes[v])} == {(1000, 1000), (3000, 1000)}
                for u, v, *_ in union.edges)
+
+
+def test_hanan_union_straight_preserves_axes_and_nodes_diagonal_crossings():
+    from mep_routing.graphs import GraphMode
+
+    lifecycle = make_lifecycle()
+    lifecycle.routing_region = box(0, 0, 4000, 2000)
+    lifecycle.room_polygons = (box(0, 0, 2000, 2000), box(2000, 0, 4000, 2000))
+    hanan = lifecycle.build_selected(GraphMode.HANNAN, {}, 0).variant
+    hybrid = lifecycle.build_selected(GraphMode.HANNAN_UNION_STRAIGHT, {}, 0).variant
+    assert (hybrid.axes_x, hybrid.axes_y) == (hanan.axes_x, hanan.axes_y)
+    assert hybrid.diagnostics["arcs"] == 5
+    headings = {}
+    for u, v, *_ in hybrid.edges:
+        dx, dy = hybrid.nodes[v] - hybrid.nodes[u]
+        kind = "diagonal" if dx and dy else "orthogonal"
+        for index in (u, v):
+            headings.setdefault(index, set()).add(kind)
+    assert any(len(kinds) == 2 for kinds in headings.values())

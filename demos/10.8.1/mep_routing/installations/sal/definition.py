@@ -29,6 +29,7 @@ SAL_GRAPH_MODES = (
     "Hanan + Cell Skeleton",
     "Straight Skeleton + inwall",
     "Union Straight Skeleton + inwall",
+    "Hanan + Union Straight Skeleton",
 )
 
 SAL_STRATEGY_LABELS = (

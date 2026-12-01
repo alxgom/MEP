@@ -756,5 +756,8 @@ Select **Union Straight Skeleton + inwall** to build one skeleton per connected
 component of the same allowed area. Interior room seams play no part in this
 construction. Both modes use the same obstacle holes and wall rules.
 
+Select **Hanan + Union Straight Skeleton** to combine the full Hanan grid with
+the same union skeleton. Shared crossings and local links join the two grids.
+
 Run `python benchmarks/benchmark_straight_grid.py` to compare complete grid
 builds, including runtime assembly, at the same initial and moved poses.

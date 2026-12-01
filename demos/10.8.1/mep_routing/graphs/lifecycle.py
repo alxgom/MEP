@@ -20,7 +20,7 @@ from .variants import GraphVariantResult, build_epsilon_variant, build_hannan_va
 from .variants import build_cell_variant, build_hannan_medial_variant, build_hannan_cell_variant
 
 
-from .straight import build_straight_variant
+from .straight import build_straight_variant, build_hannan_union_straight_variant
 
 
 class GraphMode(IntEnum):
@@ -34,11 +34,12 @@ class GraphMode(IntEnum):
     HANNAN_CELL = 7
     STRAIGHT_SKELETON = 8
     UNION_STRAIGHT_SKELETON = 9
+    HANNAN_UNION_STRAIGHT = 10
 
     @property
     def uses_diagonals(self):
         return self in (GraphMode.MEDIAL_AXIS, GraphMode.HANNAN_MEDIAL,
-                        GraphMode.STRAIGHT_SKELETON, GraphMode.UNION_STRAIGHT_SKELETON)
+                        GraphMode.STRAIGHT_SKELETON, GraphMode.UNION_STRAIGHT_SKELETON, GraphMode.HANNAN_UNION_STRAIGHT)
 
 
 @dataclass(frozen=True)
@@ -215,15 +216,18 @@ class GraphLifecycle:
             return GraphBuildResult(runtime, int(mode), (perf_counter() - started) * 1000.0)
 
         access_points = [spec["access_point"] for spec in self.port_access_specs(machine_pins, machine_angle)]
-        if mode in (GraphMode.HANNAN, GraphMode.HANNAN_MEDIAL):
+        if mode in (GraphMode.HANNAN, GraphMode.HANNAN_MEDIAL, GraphMode.HANNAN_UNION_STRAIGHT):
             options = {}
             builder = build_hannan_variant
-            if mode is GraphMode.HANNAN_MEDIAL:
+            if mode is not GraphMode.HANNAN:
                 corners = [machine_pins.get(name) for name in ("c_tl", "c_tr", "c_br", "c_bl")]
                 options = {"machine_polygon": Polygon(corners) if all(p is not None for p in corners) else None,
-                           "sample_spacing_mm": self.medial_sample_spacing_mm,
                            "max_link_distance_mm": self.scaffold_spacing_mm}
-                builder = build_hannan_medial_variant
+                if mode is GraphMode.HANNAN_MEDIAL:
+                    builder = build_hannan_medial_variant
+                    options["sample_spacing_mm"] = self.medial_sample_spacing_mm
+                else:
+                    builder = build_hannan_union_straight_variant
             variant = builder(
                 template=self.hannan_template(shift_walls=shift_hannan_walls),
                 allowed_region=self.routing_region,

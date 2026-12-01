@@ -1,5 +1,6 @@
 """Room straight skeletons and the demo's offset wall axes, in millimetres."""
 
+from dataclasses import replace
 from functools import lru_cache
 from time import perf_counter
 
@@ -7,9 +8,9 @@ import numpy as np
 import shapely
 
 from mep_routing.geometry.polygons import iter_polygons
-from .hybrid import join_grids_locally
+from .hybrid import cached_join_grids_locally, join_grids_locally
 from .medial import MedialTemplate, attach_medial_points
-from .variants import GraphVariantResult, build_wall_grid
+from .variants import GraphVariantResult, build_hannan_variant, build_wall_grid
 
 
 def _room_parts(region, rooms):
@@ -77,3 +78,30 @@ def build_straight_variant(*, allowed_region, rooms, walls, wall_polys, wall_thi
     elapsed = (perf_counter() - started) * 1000
     return GraphVariantResult(nodes, edges, xs, ys, required, static_ms, elapsed - static_ms, 0,
                               {"arcs": arcs})
+
+
+def build_hannan_union_straight_variant(*, template, allowed_region, node_region, wall_polys,
+                                       wall_thickness_mm, terminals, shaft_extraction, machine_access_points,
+                                       machine_polygon, max_link_distance_mm):
+    started = perf_counter()
+    # Full Hanan already supplies the wall axes. Only add the union skeleton.
+    skeleton, _, _, arcs = cached_straight_grid(
+        node_region, (), (), tuple(wall_polys), wall_thickness_mm, 0, max_link_distance_mm,
+    )
+    if machine_polygon is not None:
+        allowed_region = allowed_region.difference(machine_polygon)
+        node_region = node_region.difference(machine_polygon)
+    skeleton_ms = (perf_counter() - started) * 1000
+    hanan = build_hannan_variant(
+        template=template, allowed_region=allowed_region, node_region=node_region, wall_polys=wall_polys,
+        wall_thickness_mm=wall_thickness_mm, terminals=terminals, shaft_extraction=shaft_extraction,
+        machine_access_points=machine_access_points,
+    )
+    join_started = perf_counter()
+    nodes, edges, info = cached_join_grids_locally(
+        hanan.nodes, hanan.edges, skeleton.nodes, skeleton.edges, allowed_region,
+        wall_polys, wall_thickness_mm, max_link_distance_mm=max_link_distance_mm,
+    )
+    return replace(hanan, nodes=nodes, edges=edges, axes_ms=hanan.axes_ms + skeleton_ms,
+                   edges_ms=hanan.edges_ms + (perf_counter() - join_started) * 1000,
+                   diagnostics={**info, "arcs": arcs, "hanan_edges": len(hanan.edges)})
