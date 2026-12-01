@@ -205,12 +205,10 @@ class WorkbenchCommandController:
         if selected is None:
             return None
         attribute, count, label = selected
-        value = (getattr(state, attribute) + 1) % count
-        setattr(state, attribute, value)
-        if attribute == "router_backend_idx":
-            state.room_start_mode_idx = 1 if value in definition.directed_backend_indices else 0
-        elif attribute == "room_start_mode_idx" and value == 1 and state.router_backend_idx not in definition.directed_backend_indices:
-            state.router_backend_idx = 4
+        choices = definition.solver_choices(state, attribute, count)
+        current = getattr(state, attribute)
+        value = choices[(choices.index(current) + 1) % len(choices)] if current in choices else choices[0]
+        definition.select_solver_control(state, attribute, value)
         return RoutingKeyTransition(
             {}, markers=((f"{label}:{value}", (52, 152, 219)),),
         )

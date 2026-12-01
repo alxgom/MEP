@@ -82,6 +82,26 @@ class CliInstallationDefinition:
     minimum_segment_length_factor_max: float = 3.0
     minimum_segment_length_factor_step: float = 0.05
 
+    def solver_choices(self, state, attribute, count):
+        choices = range(count)
+        if self.graph_modes[state.graph_type_idx].uses_diagonals:
+            if attribute == "router_backend_idx":
+                return tuple(i for i in choices if i not in self.directed_backend_indices)
+            if attribute == "room_start_mode_idx":
+                return (0,)
+        return choices
+
+    def select_solver_control(self, state, attribute, value):
+        setattr(state, attribute, value)
+        if attribute == "graph_type_idx" and self.graph_modes[value].uses_diagonals:
+            if state.router_backend_idx in self.directed_backend_indices:
+                state.router_backend_idx = 2  # Bend-aware line-graph metric MST
+            state.room_start_mode_idx = 0
+        elif attribute == "router_backend_idx":
+            state.room_start_mode_idx = int(value in self.directed_backend_indices)
+        elif attribute == "room_start_mode_idx" and value == 1 and state.router_backend_idx not in self.directed_backend_indices:
+            state.router_backend_idx = 4
+
     def placement_candidate_mode(self, placement_index):
         return CLI_PLACEMENT_GRIDS.get(placement_index)
 

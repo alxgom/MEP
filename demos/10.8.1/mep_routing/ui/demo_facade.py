@@ -75,7 +75,8 @@ class DemoUiFacade:
             SolverDropdown(
                 key, label,
                 tuple(DropdownOption(str(i), "Euclidean (Voronoi)" if medial and key == "heuristic" and value != "Zero" else value)
-                      for i, value in enumerate(values)),
+                      for i, value in enumerate(values)
+                      if active != "cli" or i in definition.solver_choices(state, attribute, len(values))),
                 str(getattr(state, attribute)),
                 opened == (active, key),
             )
@@ -96,14 +97,10 @@ class DemoUiFacade:
                 attribute = next(item[2] for item in SOLVER_CONTROL_FIELDS if item[0] == opened.key)
                 target = getattr(a.workbench_state, active) if active in ("cli", "coc") else a
                 changed = getattr(target, attribute) != selected
-                setattr(target, attribute, selected)
                 if active == "cli":
-                    if opened.key == "starts" and selected == 1 and target.router_backend_idx not in a.CLI_INSTALLATION.directed_backend_indices:
-                        target.router_backend_idx = 4
-                    elif opened.key == "router" and selected not in a.CLI_INSTALLATION.directed_backend_indices:
-                        target.room_start_mode_idx = 0
-                    elif opened.key == "router" and selected in a.CLI_INSTALLATION.directed_backend_indices:
-                        target.room_start_mode_idx = 1
+                    a.CLI_INSTALLATION.select_solver_control(target, attribute, selected)
+                else:
+                    setattr(target, attribute, selected)
                 a.workbench_state.solver_dropdown_open_for = None
                 return True, changed, opened.key
         for index, dropdown in enumerate(dropdowns):
