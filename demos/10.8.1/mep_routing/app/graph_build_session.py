@@ -96,6 +96,9 @@ class GraphBuildSession:
                 f"[Routing-Core Simple Port] axes={len(variant.axes_x)}x{len(variant.axes_y)} "
                 f"nodes={len(variant.nodes)} edges={len(variant.edges)} in {result.elapsed_ms:.1f}ms"
             )
+        elif mode is GraphMode.STRAIGHT_SKELETON:
+            self.report(f"[Straight Skeleton + inwall] {variant.diagnostics['arcs']} skeleton arcs, "
+                        f"{len(variant.nodes)} nodes, {len(variant.edges)} edges in {result.elapsed_ms:.1f}ms")
         elif mode is GraphMode.MEDIAL_AXIS:
             self.report(
                 f"[Medial Axis] spacing={variant.diagnostics['sample_spacing_mm']:.0f}mm "

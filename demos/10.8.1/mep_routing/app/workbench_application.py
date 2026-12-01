@@ -159,7 +159,7 @@ class DemoWorkbenchApplication:
     def count_solution_turns(self, routes):
         from mep_routing.graphs import GraphMode
         active = self.installation_header_state.active
-        diagonal_modes = (GraphMode.MEDIAL_AXIS, GraphMode.HANNAN_MEDIAL)
+        diagonal_modes = (GraphMode.MEDIAL_AXIS, GraphMode.HANNAN_MEDIAL, GraphMode.STRAIGHT_SKELETON)
         medial = (active == "sal" and self.graph_type_idx in diagonal_modes) or (
             active == "cli" and self.CLI_INSTALLATION.graph_modes[self.workbench_state.cli.graph_type_idx] in diagonal_modes)
         return self._count_solution_turns(routes, include_diagonal=medial)

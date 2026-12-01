@@ -1074,3 +1074,5 @@ Before each commit:
   a full-flow supply section reference diameter, and per-run penalties. The CLI benchmark
   accepts backends 6 and 9 to compare hard and soft at identical poses.
 - Validation: 639 tests passed. Across seven dwellings and six poses each, both modes routed the same 21 of 42 poses. In 126 warm scene solves per mode (supply only), hard/soft p95 was 158/178 ms and max was 164/190 ms. The B_B_P01_V02 pose (7600, 3900, 90 degrees) changed the supply geometry at equal primary cost.
+
+- Added Straight Skeleton + inwall to SAL and CLI, using PySFCGAL polygon skeletons per room and remaining routing area, with the existing wall-offset axes, bounded local links, and cached dwelling geometry. Moving the machine drops intersected edges and reattaches endpoints. Benchmarked three real dwellings, three repeats, with a 100 mm machine move. Median cold/moved build times were 15.2/3.4 ms for Straight Skeleton, 8.5/6.1 ms for Cell, 27.7/24.1 ms for Hanan and 84.7/83.0 ms for Hanan + Cell. All 642 tests passed. Built the new mode on eight real dwellings and one synthetic dwelling.

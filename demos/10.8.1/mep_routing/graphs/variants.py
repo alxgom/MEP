@@ -35,6 +35,16 @@ class GraphVariantResult:
     diagnostics: dict = field(default_factory=dict)
 
 
+def build_wall_grid(walls, wall_offset_mm, allowed_region, wall_polys, wall_thickness_mm):
+    wall_xs, wall_ys = build_wall_shift_axes(walls, wall_offset_mm)
+    wall_axes_x = merge_close_values(wall_xs, threshold=120, priority_values=wall_xs)
+    wall_axes_y = merge_close_values(wall_ys, threshold=120, priority_values=wall_ys)
+    wall_nodes, wall_edges, _wall_timings = build_axis_grid(
+        wall_axes_x, wall_axes_y, allowed_region, allowed_region, wall_polys, wall_thickness_mm,
+    )
+    return wall_axes_x, wall_axes_y, wall_nodes, wall_edges
+
+
 def build_cell_variant(*, allowed_region, wall_polys, wall_thickness_mm, required_points,
                        boundary_resolution_mm=200, machine_polygon=None, min_cell_area_mm2=40000,
                        walls=(), wall_offset_mm=100, max_link_distance_mm=600, room_polys=()):
@@ -57,11 +67,8 @@ def build_cell_variant(*, allowed_region, wall_polys, wall_thickness_mm, require
     decomposition_ms = (perf_counter() - started) * 1000
     nodes, edges, attached = build_cell_skeleton(template, required_points, allowed_region, wall_polys,
                                                 wall_thickness_mm, boundary_resolution_mm=boundary_resolution_mm)
-    wall_xs, wall_ys = build_wall_shift_axes(walls, wall_offset_mm)
-    wall_axes_x = merge_close_values(wall_xs, threshold=120, priority_values=wall_xs)
-    wall_axes_y = merge_close_values(wall_ys, threshold=120, priority_values=wall_ys)
-    wall_nodes, wall_edges, _wall_timings = build_axis_grid(
-        wall_axes_x, wall_axes_y, allowed_region, allowed_region, wall_polys, wall_thickness_mm,
+    wall_axes_x, wall_axes_y, wall_nodes, wall_edges = build_wall_grid(
+        walls, wall_offset_mm, allowed_region, wall_polys, wall_thickness_mm,
     )
     link_info = {"links": 0, "linked_nodes": 0}
     endpoint_links = 0

@@ -17,7 +17,7 @@ cd "C:\Users\ALEXIS GOMEL\Documents\mep_alexis_prehire\MEP\demos\10.8.1"
 Or install the dependencies and run with another Python 3.10+ interpreter:
 
 ```powershell
-pip install pygame numpy shapely scipy
+pip install pygame numpy shapely scipy pysfcgal==2.3.0
 python main.py
 ```
 
@@ -740,3 +740,17 @@ Manual solution logs are drawn as diamond markers with `L1`, `L2`, etc. Automati
 - Add a NumPy-only detector for edges parallel to walls that run inside wall gaps or wall cavities.
 - Add click-to-enlarge behavior for dashboard plots, opening the selected plot in a popup.
 - Replace or augment centroid-field rotation with a graph/allowed-space-aware rotation heuristic, since local egress and surrounding routable space dominate machine orientation quality.
+
+### Straight Skeleton + inwall
+
+Select this grid in the SAL or CLI Grid menu. Each room intersection with the
+routing region and each remaining uncovered region gets its own polygonal
+straight skeleton (PySFCGAL). Polygon holes participate in the construction.
+Only the offset wall axes are added. Legal crossings and bounded local links
+connect the two sets of edges. Dwelling geometry is cached across poses.
+Moving the machine removes intersected spans and reconnects exact access
+points to visible edges. This can leave disconnected branches. CLI supports
+Kou and the line-graph metric MST for this diagonal grid.
+
+Run `python benchmarks/benchmark_straight_grid.py` to compare complete grid
+builds, including runtime assembly, at the same initial and moved poses.

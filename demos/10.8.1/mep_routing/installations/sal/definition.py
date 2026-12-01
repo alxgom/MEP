@@ -27,6 +27,7 @@ SAL_GRAPH_MODES = (
     "Cell Skeleton (orthogonal)",
     "Hanan + Voronoi (local links)",
     "Hanan + Cell Skeleton",
+    "Straight Skeleton + inwall",
 )
 
 SAL_STRATEGY_LABELS = (

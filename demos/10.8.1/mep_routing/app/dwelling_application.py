@@ -46,6 +46,7 @@ def create_active_dwelling(prepared, graph: CommonGraphConfig, profile: Installa
         columns=prepared.columns,
         shafts=prepared.shafts,
         walls=prepared.walls,
+        room_polygons=tuple(room.polygon for room in prepared.rooms),
         terminals=prepared.terminals,
         shaft_extraction=prepared.shaft_extraction,
         shaft_core_entry_specs=prepared.shaft_core_entry_specs,
