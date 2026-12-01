@@ -154,3 +154,39 @@ def test_hole_policy_changes_skeleton_but_both_grids_exclude_obstacle():
                    for u, v, *_ in grid.edges)
         shapes.append(grid.diagnostics["arcs"])
     assert shapes[0] == 5 < shapes[1]
+
+
+def test_octilinear_hanan_nodes_all_crossings_and_keeps_manhattan_alternatives():
+    from mep_routing.graphs import GraphMode
+    from mep_routing.installations.cli.solver_backends import solve_cli_tree
+
+    points = {"start": (200, 200), "end": (700, 700), "odd": (401, 400)}
+    lifecycle = make_lifecycle(terminals=points)
+    graph = lifecycle.build_selected(GraphMode.OCTILINEAR_HANAN, {}, 0).runtime
+    node_at = {tuple(xy): i for i, xy in enumerate(graph.nodes)}
+    assert len(node_at) == len(graph.nodes)
+    # x-y=0 intersects x+y=801 between integer millimetres.
+    assert (400.5, 400.5) in node_at
+    directions = {edge[2] for edge in graph.adjacency[node_at[points["odd"]]]}
+    assert len(directions) == 8
+    for u, v, length, _ in graph.edge_list:
+        dx, dy = abs(graph.nodes[u] - graph.nodes[v])
+        assert dx == 0 or dy == 0 or dx == dy
+        assert np.isclose(length, np.hypot(dx, dy))
+    ends = [node_at[points[k]] for k in ("start", "end")]
+    both = solve_cli_tree(2, graph.nodes, graph.adjacency, ends, bend_penalty=0, angular=True)
+    cardinal = {u: [e for e in edges if isinstance(e[2], str)] for u, edges in graph.adjacency.items()}
+    ortho = solve_cli_tree(2, graph.nodes, cardinal, ends, bend_penalty=0)
+    assert np.isclose(both.score.total, np.hypot(500, 500))
+    assert np.isclose(ortho.score.total, 1000)
+
+
+def test_octilinear_edges_cannot_bridge_a_hole():
+    import shapely
+    from mep_routing.graphs import GraphMode
+
+    lifecycle = make_lifecycle(terminals={"start": (200, 200), "end": (800, 800)})
+    lifecycle.routing_region = lifecycle.routing_region.difference(box(450, 450, 550, 550))
+    graph = lifecycle.build_selected(GraphMode.OCTILINEAR_HANAN, {}, 0).variant
+    lines = shapely.linestrings(graph.nodes[[(u, v) for u, v, *_ in graph.edges]])
+    assert len(lines) and shapely.covers(lifecycle.routing_region, lines).all()

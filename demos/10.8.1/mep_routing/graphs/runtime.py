@@ -40,6 +40,7 @@ def append_shaft_runtime_node(
     shaft_bounds: tuple[float, float, float, float] | None,
     clearance_mm: float,
     face_tolerance_mm: float = 10.0,
+    octilinear_only: bool = False,
 ) -> tuple[np.ndarray, list[Edge]]:
     """Append a shaft-center node and join it to matching shaft-face nodes.
 
@@ -62,16 +63,22 @@ def append_shaft_runtime_node(
         ((min_x + max_x) / 2, min_y - clearance_mm, "N"),
     )
 
+    if octilinear_only:
+        dx, dy = np.abs(nodes - (center_x, center_y)).T
+        aligned = ((dx == 0) | (dy == 0) | (dx == dy)) & ((dx + dy) > 0)
+
     connected = False
     for point_x, point_y, direction in face_points:
         distances = np.hypot(nodes[:, 0] - point_x, nodes[:, 1] - point_y)
+        if octilinear_only:
+            distances[~aligned] = np.inf
         nearest_index = int(np.argmin(distances))
         if distances[nearest_index] < face_tolerance_mm:
             length = float(np.hypot(center_x - nodes[nearest_index, 0], center_y - nodes[nearest_index, 1]))
             edges.append((nearest_index, shaft_index, length, direction))
             connected = True
 
-    if not connected:
+    if not connected and not octilinear_only:
         distances = np.hypot(nodes[:, 0] - center_x, nodes[:, 1] - center_y)
         nearest_index = int(np.argmin(distances))
         delta_x = center_x - nodes[nearest_index, 0]

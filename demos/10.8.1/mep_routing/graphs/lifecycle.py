@@ -14,6 +14,7 @@ from mep_routing.geometry.directions import travel_direction
 
 from .dynamic import filter_dynamic_machine_obstacle
 from .hannan import build_static_axes
+from .octilinear import build_octilinear_variant
 from .regular import build_regular_grid
 from .runtime import RuntimeGraph, append_shaft_runtime_node, create_runtime_graph, restrict_pin_access_edges
 from .variants import GraphVariantResult, build_epsilon_variant, build_hannan_variant, build_simple_variant, build_medial_variant
@@ -36,10 +37,11 @@ class GraphMode(IntEnum):
     UNION_STRAIGHT_SKELETON = 9
     HANNAN_UNION_STRAIGHT = 10
     HANNAN_STRAIGHT_BOUNDARY = 11
+    OCTILINEAR_HANAN = 12
 
     @property
     def angle_costs(self):
-        return self in (GraphMode.HANNAN_UNION_STRAIGHT, GraphMode.HANNAN_STRAIGHT_BOUNDARY)
+        return self in (GraphMode.HANNAN_UNION_STRAIGHT, GraphMode.HANNAN_STRAIGHT_BOUNDARY, GraphMode.OCTILINEAR_HANAN)
 
     @property
     def uses_diagonals(self):
@@ -159,7 +161,7 @@ class GraphLifecycle:
         )
         return create_runtime_graph(nodes, edges)
 
-    def commit_runtime(self, nodes, edges, machine_pins, machine_angle: float, *, euclidean=False, exact_access=False, cells=()) -> RuntimeGraph:
+    def commit_runtime(self, nodes, edges, machine_pins, machine_angle: float, *, euclidean=False, exact_access=False, cells=(), octilinear_only=False) -> RuntimeGraph:
         """Attach shaft/pin constraints and materialize a routing runtime graph."""
         shaft_center = shaft_bounds = None
         if self.shaft_extraction is not None:
@@ -171,6 +173,7 @@ class GraphLifecycle:
             edges,
             shaft_center=shaft_center,
             shaft_bounds=shaft_bounds,
+            octilinear_only=octilinear_only,
             clearance_mm=self.wall_clearance_mm,
         )
         if euclidean:
@@ -231,6 +234,8 @@ class GraphLifecycle:
                     builder = build_hannan_medial_variant
                     options["max_link_distance_mm"] = self.scaffold_spacing_mm
                     options["sample_spacing_mm"] = self.medial_sample_spacing_mm
+                elif mode is GraphMode.OCTILINEAR_HANAN:
+                    builder = build_octilinear_variant
                 else:
                     builder = build_hannan_union_straight_variant
                     options["include_holes"] = mode is GraphMode.HANNAN_UNION_STRAIGHT
@@ -307,6 +312,7 @@ class GraphLifecycle:
         runtime = self.commit_runtime(variant.nodes, variant.edges, machine_pins, machine_angle,
                                       euclidean=mode.uses_diagonals,
                                       exact_access=mode.uses_diagonals or mode in (GraphMode.CELL_SKELETON, GraphMode.HANNAN_CELL),
+                                      octilinear_only=mode is GraphMode.OCTILINEAR_HANAN,
                                       cells=variant.diagnostics.get("cells", ()))
         runtime.env.angle_costs = mode.angle_costs
         return GraphBuildResult(runtime, int(mode), (perf_counter() - started) * 1000.0, variant)

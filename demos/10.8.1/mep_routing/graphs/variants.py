@@ -123,20 +123,7 @@ def build_medial_variant(*, allowed_region, wall_polys, wall_thickness_mm,
                                "sample_spacing_mm": sample_spacing_mm})
 
 
-def build_hannan_variant(
-    *,
-    template: Mapping[str, Iterable[float]],
-    allowed_region,
-    node_region,
-    wall_polys,
-    wall_thickness_mm: float,
-    terminals: Mapping[str, tuple[float, float]],
-    shaft_extraction,
-    machine_access_points: Iterable[tuple[float, float]] = (),
-    merge_threshold_mm: float = 120.0,
-) -> GraphVariantResult:
-    """Build a Hannan graph from a cached static-axis template and live ports."""
-    started = perf_counter()
+def hannan_axes(template, terminals, shaft_extraction, machine_access_points, merge_threshold_mm=120.0):
     xs = set(template["xs"])
     ys = set(template["ys"])
     preserve_x = set(template["preserve_x"])
@@ -165,6 +152,26 @@ def build_hannan_variant(
         threshold=merge_threshold_mm,
         preserve_values=preserve_y,
         priority_values=template["priority_y"],
+    )
+    return axes_x, axes_y, required_points
+
+
+def build_hannan_variant(
+    *,
+    template: Mapping[str, Iterable[float]],
+    allowed_region,
+    node_region,
+    wall_polys,
+    wall_thickness_mm: float,
+    terminals: Mapping[str, tuple[float, float]],
+    shaft_extraction,
+    machine_access_points: Iterable[tuple[float, float]] = (),
+    merge_threshold_mm: float = 120.0,
+) -> GraphVariantResult:
+    """Build a Hannan graph from a cached static-axis template and live ports."""
+    started = perf_counter()
+    axes_x, axes_y, required_points = hannan_axes(
+        template, terminals, shaft_extraction, machine_access_points, merge_threshold_mm,
     )
     axes_ms = (perf_counter() - started) * 1000.0
     nodes, edges, (nodes_ms, edges_ms) = build_axis_grid(
