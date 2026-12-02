@@ -24,12 +24,11 @@ def build_static_axes(
 ):
     """Build reusable Hannan axes from dwelling geometry and terminal requirements."""
     xs, ys = set(), set()
-    seeds = set()
     preserve_x, preserve_y = set(), set()
     priority_x, priority_y = set(), set()
 
     def add_required(point):
-        add_point_axes(xs, ys, point, seeds)
+        add_point_axes(xs, ys, point)
         add_point_axes(preserve_x, preserve_y, point)
         x, y = round(float(point[0])), round(float(point[1]))
         for delta in (-grid_spacing_mm, grid_spacing_mm):
@@ -37,11 +36,11 @@ def build_static_axes(
             ys.add(y + delta)
 
     if allowed_region is not None:
-        add_bounds_axes(xs, ys, allowed_region, seeds=seeds)
+        add_bounds_axes(xs, ys, allowed_region)
         min_x, min_y, max_x, max_y = allowed_region.bounds
         xs.update(round(float(x)) for x in np.arange(math.floor(min_x / scaffold_spacing_mm) * scaffold_spacing_mm, math.ceil(max_x / scaffold_spacing_mm) * scaffold_spacing_mm + 1, scaffold_spacing_mm))
         ys.update(round(float(y)) for y in np.arange(math.floor(min_y / scaffold_spacing_mm) * scaffold_spacing_mm, math.ceil(max_y / scaffold_spacing_mm) * scaffold_spacing_mm + 1, scaffold_spacing_mm))
-        boundary_x, boundary_y = extend_allowed_boundary_axes(allowed_region, seeds=seeds)
+        boundary_x, boundary_y = extend_allowed_boundary_axes(allowed_region)
         xs.update(boundary_x)
         ys.update(boundary_y)
         priority_x.update(boundary_x)
@@ -60,24 +59,23 @@ def build_static_axes(
     for cover in covers:
         inset = cover.buffer(-wall_clearance_mm, join_style=2)
         if not inset.is_empty:
-            add_bounds_axes(xs, ys, inset, seeds=seeds)
-            add_polygon_vertex_axes(xs, ys, inset, seeds=seeds)
+            add_bounds_axes(xs, ys, inset)
+            add_polygon_vertex_axes(xs, ys, inset)
     for column in columns:
-        add_bounds_axes(xs, ys, column, clearance=wall_clearance_mm, seeds=seeds)
+        add_bounds_axes(xs, ys, column, clearance=wall_clearance_mm)
     for shaft in shafts:
-        add_bounds_axes(xs, ys, shaft, clearance=wall_clearance_mm, seeds=seeds)
+        add_bounds_axes(xs, ys, shaft, clearance=wall_clearance_mm)
     for wall in wall_polys:
-        add_bounds_axes(xs, ys, wall, clearance=25, seeds=seeds)
+        add_bounds_axes(xs, ys, wall, clearance=25)
 
     if shift_walls:
-        wall_xs, wall_ys = build_wall_shift_axes(walls, wall_clearance_mm, seeds=seeds)
+        wall_xs, wall_ys = build_wall_shift_axes(walls, wall_clearance_mm)
         xs.update(wall_xs)
         ys.update(wall_ys)
         priority_x.update(wall_xs)
         priority_y.update(wall_ys)
 
     return {
-        "seeds": seeds,
         "xs": xs,
         "ys": ys,
         "preserve_x": preserve_x,
@@ -87,7 +85,7 @@ def build_static_axes(
     }
 
 
-def build_wall_shift_axes(walls, wall_clearance_mm, seeds=None):
+def build_wall_shift_axes(walls, wall_clearance_mm):
     """Hanan X/Y axes from each segment's two normal-offset midpoints."""
     xs, ys = set(), set()
     for wall in walls:
@@ -102,5 +100,5 @@ def build_wall_shift_axes(walls, wall_clearance_mm, seeds=None):
             mid_x, mid_y = (x1 + x2) / 2, (y1 + y2) / 2
             for point in ((mid_x + normal_x * wall_clearance_mm, mid_y + normal_y * wall_clearance_mm),
                           (mid_x - normal_x * wall_clearance_mm, mid_y - normal_y * wall_clearance_mm)):
-                add_point_axes(xs, ys, point, seeds)
+                add_point_axes(xs, ys, point)
     return xs, ys

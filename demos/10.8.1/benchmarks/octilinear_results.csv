@@ -1,0 +1,57 @@
+case,x,y,angle,grid,policy,merge_mm,seeds,axes,nodes,edges,build_ms,solver_ms,run_ms,solved,length_mm,turns,crossings,status
+0,3006,5801,90,HANNAN,baseline,0,0,0,537,976,24.89,65.36,65.52,True,9086.8,5,0,"Success: Routed all (tried 1 perms, 0 crossings) in 65.4ms"
+0,3006,5801,90,OCTILINEAR_HANAN,matched,0,0,0,537,976,26.61,76.83,76.97,True,9086.8,5,0,"Success: Routed all (tried 1 perms, 0 crossings) in 76.8ms"
+0,3006,5801,90,OCTILINEAR_HANAN,raw,0,14,24,1152,2190,39.53,173.43,173.58,True,8772.47,6,0,"Success: Routed all (tried 1 perms, 0 crossings) in 173.4ms"
+0,3006,5801,90,OCTILINEAR_CONCAVE,raw,0,24,44,1777,3394,60.55,262.14,262.31,True,8715.21,6,0,"Success: Routed all (tried 1 perms, 0 crossings) in 262.1ms"
+0,3006,5801,90,OCTILINEAR_CONCAVE,merged,120,24,36,1462,2784,45.72,224.46,224.87,True,8729.95,6,0,"Success: Routed all (tried 1 perms, 0 crossings) in 224.5ms"
+0,3006,5801,90,OCTILINEAR_CLEARANCE,raw,0,27,49,1902,3634,53.81,286.54,286.72,True,8715.21,6,0,"Success: Routed all (tried 1 perms, 0 crossings) in 286.5ms"
+0,3006,5801,90,OCTILINEAR_CLEARANCE,merged,120,27,38,1482,2820,51.32,217.64,217.83,True,8729.95,6,0,"Success: Routed all (tried 1 perms, 0 crossings) in 217.6ms"
+1,8815,7767,90,HANNAN,baseline,0,0,0,656,1217,28.39,165.65,165.82,True,27637.37,8,0,"Success: Routed all (tried 1 perms, 0 crossings) in 165.6ms"
+1,8815,7767,90,OCTILINEAR_HANAN,matched,0,0,0,656,1217,91.64,240.3,240.53,True,27637.37,8,0,"Success: Routed all (tried 1 perms, 0 crossings) in 240.3ms"
+1,8815,7767,90,OCTILINEAR_HANAN,raw,0,14,24,1287,2460,110.87,408.6,408.9,True,27177.5,9,0,"Success: Routed all (tried 1 perms, 0 crossings) in 408.6ms"
+1,8815,7767,90,OCTILINEAR_CONCAVE,raw,0,20,36,1548,2960,138.87,516.07,516.37,True,27152.5,9,0,"Success: Routed all (tried 1 perms, 0 crossings) in 516.1ms"
+1,8815,7767,90,OCTILINEAR_CONCAVE,merged,120,20,32,1421,2715,116.9,482.17,482.51,True,27152.5,9,0,"Success: Routed all (tried 1 perms, 0 crossings) in 482.2ms"
+1,8815,7767,90,OCTILINEAR_CLEARANCE,raw,0,20,36,1548,2960,123.34,489.39,489.75,True,27152.5,9,0,"Success: Routed all (tried 1 perms, 0 crossings) in 489.4ms"
+1,8815,7767,90,OCTILINEAR_CLEARANCE,merged,120,20,32,1421,2715,122.31,478.35,478.71,True,27152.5,9,0,"Success: Routed all (tried 1 perms, 0 crossings) in 478.4ms"
+2,5702,7557,0,HANNAN,baseline,0,0,0,500,915,93.66,165.72,165.98,True,8125.95,8,0,"Success: Routed all (tried 1 perms, 0 crossings) in 165.7ms"
+2,5702,7557,0,OCTILINEAR_HANAN,matched,0,0,0,500,915,80.06,163.44,163.66,True,8125.95,8,0,"Success: Routed all (tried 1 perms, 0 crossings) in 163.4ms"
+2,5702,7557,0,OCTILINEAR_HANAN,raw,0,15,26,1054,2001,86.51,526.66,526.89,True,10638.67,10,0,"Success: Routed all (tried 3 perms, 0 crossings) in 526.7ms"
+2,5702,7557,0,OCTILINEAR_CONCAVE,raw,0,26,48,1646,3150,102.97,801.64,801.98,True,9891.06,11,0,"Success: Routed all (tried 3 perms, 0 crossings) in 801.6ms"
+2,5702,7557,0,OCTILINEAR_CONCAVE,merged,120,26,40,1389,2654,97.17,662.32,662.63,True,9891.06,11,0,"Success: Routed all (tried 3 perms, 0 crossings) in 662.3ms"
+2,5702,7557,0,OCTILINEAR_CLEARANCE,raw,0,31,53,1784,3425,112.14,860.11,860.52,True,9891.06,11,0,"Success: Routed all (tried 3 perms, 0 crossings) in 860.1ms"
+2,5702,7557,0,OCTILINEAR_CLEARANCE,merged,120,31,43,1452,2781,96.45,754.77,755.12,True,10041.61,11,0,"Success: Routed all (tried 3 perms, 0 crossings) in 754.8ms"
+3,4955,1540,0,HANNAN,baseline,0,0,0,452,833,68.41,140.22,140.5,True,6379.1,5,0,"Success: Routed all (tried 1 perms, 0 crossings) in 140.2ms"
+3,4955,1540,0,OCTILINEAR_HANAN,matched,0,0,0,452,833,70.34,148.26,148.46,True,6379.1,5,0,"Success: Routed all (tried 1 perms, 0 crossings) in 148.3ms"
+3,4955,1540,0,OCTILINEAR_HANAN,raw,0,15,26,1016,1946,98.87,300.24,300.5,True,5753.67,5,0,"Success: Routed all (tried 1 perms, 0 crossings) in 300.2ms"
+3,4955,1540,0,OCTILINEAR_CONCAVE,raw,0,21,38,1282,2464,91.42,372.85,373.15,True,5753.67,5,0,"Success: Routed all (tried 1 perms, 0 crossings) in 372.9ms"
+3,4955,1540,0,OCTILINEAR_CONCAVE,merged,120,21,35,1189,2285,82.27,324.41,324.68,True,5753.67,5,0,"Success: Routed all (tried 1 perms, 0 crossings) in 324.4ms"
+3,4955,1540,0,OCTILINEAR_CLEARANCE,raw,0,21,38,1282,2464,85.33,342.12,342.41,True,5753.67,5,0,"Success: Routed all (tried 1 perms, 0 crossings) in 342.1ms"
+3,4955,1540,0,OCTILINEAR_CLEARANCE,merged,120,21,35,1189,2285,101.64,353.44,353.7,True,5753.67,5,0,"Success: Routed all (tried 1 perms, 0 crossings) in 353.4ms"
+4,4955,1540,0,HANNAN,baseline,0,0,0,452,833,66.81,131.14,131.37,True,6419.21,5,0,"Success: Routed all (tried 1 perms, 0 crossings) in 131.1ms"
+4,4955,1540,0,OCTILINEAR_HANAN,matched,0,0,0,452,833,85.64,149.01,149.23,True,6419.21,5,0,"Success: Routed all (tried 1 perms, 0 crossings) in 149.0ms"
+4,4955,1540,0,OCTILINEAR_HANAN,raw,0,15,26,1016,1946,76.42,295.3,295.53,True,5745.81,5,0,"Success: Routed all (tried 1 perms, 0 crossings) in 295.3ms"
+4,4955,1540,0,OCTILINEAR_CONCAVE,raw,0,21,38,1282,2464,96.87,344.14,344.42,True,5755.01,5,0,"Success: Routed all (tried 1 perms, 0 crossings) in 344.1ms"
+4,4955,1540,0,OCTILINEAR_CONCAVE,merged,120,21,35,1189,2285,83.11,366.84,367.14,True,5755.01,5,0,"Success: Routed all (tried 1 perms, 0 crossings) in 366.8ms"
+4,4955,1540,0,OCTILINEAR_CLEARANCE,raw,0,21,38,1282,2464,88.63,356.14,356.43,True,5755.01,5,0,"Success: Routed all (tried 1 perms, 0 crossings) in 356.1ms"
+4,4955,1540,0,OCTILINEAR_CLEARANCE,merged,120,21,35,1189,2285,91.59,372.97,373.28,True,5755.01,5,0,"Success: Routed all (tried 1 perms, 0 crossings) in 373.0ms"
+5,4953,9422,0,HANNAN,baseline,0,0,0,417,763,61.86,191.59,191.91,True,6011.02,5,0,"Success: Routed all (tried 3 perms, 0 crossings) in 191.6ms"
+5,4953,9422,0,OCTILINEAR_HANAN,matched,0,0,0,417,763,70.37,206.38,206.59,True,6011.02,5,0,"Success: Routed all (tried 3 perms, 0 crossings) in 206.4ms"
+5,4953,9422,0,OCTILINEAR_HANAN,raw,0,15,26,984,1881,95.84,455.36,455.6,True,5616.04,5,0,"Success: Routed all (tried 3 perms, 0 crossings) in 455.4ms"
+5,4953,9422,0,OCTILINEAR_CONCAVE,raw,0,21,38,1259,2413,83.29,664.83,665.13,True,5676.43,5,0,"Success: Routed all (tried 3 perms, 0 crossings) in 664.8ms"
+5,4953,9422,0,OCTILINEAR_CONCAVE,merged,120,21,33,1117,2140,84.87,517.37,517.81,True,5616.04,5,0,"Success: Routed all (tried 3 perms, 0 crossings) in 517.4ms"
+5,4953,9422,0,OCTILINEAR_CLEARANCE,raw,0,21,38,1259,2413,100.88,606.86,607.15,True,5676.43,5,0,"Success: Routed all (tried 3 perms, 0 crossings) in 606.9ms"
+5,4953,9422,0,OCTILINEAR_CLEARANCE,merged,120,21,33,1117,2140,91.33,552.25,552.54,True,5616.04,5,0,"Success: Routed all (tried 3 perms, 0 crossings) in 552.2ms"
+6,10544,5076,0,HANNAN,baseline,0,0,0,566,1036,95.98,283.18,283.44,False,,,,Routing Blocked (tried 6 perms) in 283.2ms
+6,10544,5076,0,OCTILINEAR_HANAN,matched,0,0,0,566,1036,90.6,258.68,258.95,False,,,,Routing Blocked (tried 6 perms) in 258.7ms
+6,10544,5076,0,OCTILINEAR_HANAN,raw,0,15,26,1037,1972,98.64,483.65,483.89,False,,,,Routing Blocked (tried 6 perms) in 483.6ms
+6,10544,5076,0,OCTILINEAR_CONCAVE,raw,0,26,48,1369,2610,132.34,603.41,603.68,False,,,,Routing Blocked (tried 6 perms) in 603.4ms
+6,10544,5076,0,OCTILINEAR_CONCAVE,merged,120,26,43,1253,2386,109.97,555.24,555.5,False,,,,Routing Blocked (tried 6 perms) in 555.2ms
+6,10544,5076,0,OCTILINEAR_CLEARANCE,raw,0,28,52,1438,2742,143.66,666.45,666.73,False,,,,Routing Blocked (tried 6 perms) in 666.4ms
+6,10544,5076,0,OCTILINEAR_CLEARANCE,merged,120,28,44,1277,2431,108.86,603.52,603.86,False,,,,Routing Blocked (tried 6 perms) in 603.5ms
+7,8208,4590,90,HANNAN,baseline,0,0,0,247,429,37.63,42.64,42.85,False,,,,Blocked: No path to shaft in 42.6ms
+7,8208,4590,90,OCTILINEAR_HANAN,matched,0,0,0,247,429,41.04,48.86,49.0,False,,,,Blocked: No path to shaft in 48.9ms
+7,8208,4590,90,OCTILINEAR_HANAN,raw,0,14,24,613,1157,52.99,84.72,84.89,False,,,,Blocked: No path to shaft in 84.7ms
+7,8208,4590,90,OCTILINEAR_CONCAVE,raw,0,31,56,1019,1922,68.78,122.69,122.9,False,,,,Blocked: No path to shaft in 122.7ms
+7,8208,4590,90,OCTILINEAR_CONCAVE,merged,120,31,35,769,1450,65.74,108.61,108.84,False,,,,Blocked: No path to shaft in 108.6ms
+7,8208,4590,90,OCTILINEAR_CLEARANCE,raw,0,31,56,1019,1922,84.63,166.04,166.25,False,,,,Blocked: No path to shaft in 166.0ms
+7,8208,4590,90,OCTILINEAR_CLEARANCE,merged,120,31,35,769,1450,64.86,110.29,110.51,False,,,,Blocked: No path to shaft in 110.3ms

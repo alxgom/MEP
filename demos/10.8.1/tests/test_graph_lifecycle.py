@@ -190,3 +190,50 @@ def test_octilinear_edges_cannot_bridge_a_hole():
     graph = lifecycle.build_selected(GraphMode.OCTILINEAR_HANAN, {}, 0).variant
     lines = shapely.linestrings(graph.nodes[[(u, v) for u, v, *_ in graph.edges]])
     assert len(lines) and shapely.covers(lifecycle.routing_region, lines).all()
+
+
+def test_progressive_diagonals_only_split_existing_hanan_edges():
+    import shapely
+    from shapely.geometry import LineString
+    from mep_routing.graphs import GraphMode
+
+    lifecycle = make_lifecycle(terminals={"a": (230, 240), "b": (790, 710)})
+    hole = box(480, 340, 570, 450)
+    lifecycle.routing_region = box(0, 0, 1000, 1000).difference(hole).difference(box(0, 700, 300, 1000))
+    lifecycle.columns = (hole,)
+    lifecycle.wall_clearance_mm = 35
+    pins = {"supply": (350, 240)}
+    base = lifecycle.build_selected(GraphMode.HANNAN, pins, 0)
+
+    def geometry(graph):
+        edges = [(u, v) for u, v, _, heading in graph.edge_list if isinstance(heading, str)]
+        return shapely.union_all(shapely.linestrings(graph.nodes[edges]))
+
+    original = geometry(base.runtime)
+    for mode in (GraphMode.OCTILINEAR_HANAN, GraphMode.OCTILINEAR_CONCAVE, GraphMode.OCTILINEAR_CLEARANCE):
+        result = lifecycle.build_selected(mode, pins, 0)
+        assert result.variant.axes_x == base.variant.axes_x
+        assert result.variant.axes_y == base.variant.axes_y
+        assert original.equals(geometry(result.runtime))
+        np.testing.assert_array_equal(result.runtime.nodes[:len(base.runtime.nodes)], base.runtime.nodes)
+        for u, v, *_ in base.runtime.edge_list:
+            line = LineString(base.runtime.nodes[[u, v]])
+            pending, seen = [u], {u}
+            while pending and v not in seen:
+                for nxt, _, heading in result.runtime.adjacency[pending.pop()]:
+                    if nxt not in seen and isinstance(heading, str) and line.covers(shapely.Point(result.runtime.nodes[nxt])):
+                        pending.append(nxt)
+                        seen.add(nxt)
+            assert v in seen
+
+
+def test_diagonal_merging_keeps_each_mandatory_axis_at_its_original_offset():
+    from mep_routing.graphs.octilinear import _axes
+
+    protected = {(500, 500), (515, 520)}
+    optional = {(505, 510), (510, 520), (500, 790), (510, 810)}
+    for slope in (-1, 1):
+        keep = {y - slope*x for x, y in protected}
+        merged = set(_axes(protected, optional, slope, 120))
+        assert keep <= merged <= set(_axes(protected, optional, slope, 0))
+        assert all(abs(k-p) >= 120*np.sqrt(2) for k in merged - keep for p in keep)

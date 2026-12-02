@@ -70,7 +70,7 @@ class GraphBuildSession:
                 f"local links={info['hybrid_links']} merged={len(variant.nodes)} nodes/{len(variant.edges)} edges "
                 f"in {result.elapsed_ms:.1f}ms (orthogonal; shared junctions; cell floor={info['min_cell_area_mm2']:.0f}mm2)"
             )
-        elif mode is GraphMode.OCTILINEAR_HANAN:
+        elif mode.octilinear:
             self.report(f"[Octilinear Hanan] {variant.diagnostics['seed_count']} seeds, "
                         f"{len(variant.nodes)} nodes, {len(variant.edges)} edges in {result.elapsed_ms:.1f}ms")
         elif mode.angle_costs:

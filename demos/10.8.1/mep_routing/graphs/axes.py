@@ -6,33 +6,29 @@ from shapely.geometry import Point
 from mep_routing.geometry import iter_polygons, largest_polygon
 
 
-def add_point_axes(xs, ys, point, seeds=None):
-    x, y = round(float(point[0])), round(float(point[1]))
-    xs.add(x)
-    ys.add(y)
-    if seeds is not None:
-        seeds.add((x, y))
+def add_point_axes(xs, ys, point):
+    xs.add(round(float(point[0])))
+    ys.add(round(float(point[1])))
 
 
-def add_polygon_vertex_axes(xs, ys, geom, seeds=None):
+def add_polygon_vertex_axes(xs, ys, geom):
     for poly in iter_polygons(geom):
         for x, y in list(poly.exterior.coords)[:-1]:
-            add_point_axes(xs, ys, (x, y), seeds)
+            add_point_axes(xs, ys, (x, y))
         for interior in poly.interiors:
             for x, y in list(interior.coords)[:-1]:
-                add_point_axes(xs, ys, (x, y), seeds)
+                add_point_axes(xs, ys, (x, y))
 
 
-def add_bounds_axes(xs, ys, geom, clearance=0.0, seeds=None):
+def add_bounds_axes(xs, ys, geom, clearance=0.0):
     if geom is None or geom.is_empty:
         return
     buffered = geom.buffer(clearance, join_style=2) if clearance else geom
     if buffered.is_empty:
         return
     minx, miny, maxx, maxy = buffered.bounds
-    for x in (minx, maxx):
-        for y in (miny, maxy):
-            add_point_axes(xs, ys, (x, y), seeds)
+    xs.update([round(float(minx)), round(float(maxx))])
+    ys.update([round(float(miny)), round(float(maxy))])
 
 
 def add_epsilon_axis_values(xs, ys, point, epsilon):
@@ -58,7 +54,7 @@ def add_epsilon_geometry_axes(xs, ys, geom, epsilon):
             add_epsilon_axis_values(xs, ys, pt, epsilon)
 
 
-def extend_allowed_boundary_axes(allowed, inset=100.0, cluster_dist=300.0, seeds=None):
+def extend_allowed_boundary_axes(allowed, inset=100.0, cluster_dist=300.0):
     poly = largest_polygon(allowed)
     if poly is None:
         return [], []
@@ -115,8 +111,6 @@ def extend_allowed_boundary_axes(allowed, inset=100.0, cluster_dist=300.0, seeds
         used[idxs] = True
         clusters.append(coords[idxs].mean(axis=0))
 
-    if seeds is not None:
-        seeds.update((round(float(x)), round(float(y))) for x, y in clusters)
     xs = sorted({round(float(p[0])) for p in clusters})
     ys = sorted({round(float(p[1])) for p in clusters})
     return xs, ys

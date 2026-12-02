@@ -31,7 +31,9 @@ SAL_GRAPH_MODES = (
     "Union Straight Skeleton + inwall",
     "Hanan + Straight Skeleton (holes)",
     "Hanan + Straight Skeleton (boundary)",
-    "Octilinear Hanan (45°)",
+    "Octilinear: terminals + access",
+    "Octilinear: + concave corners",
+    "Octilinear: + obstacle clearance",
 )
 
 SAL_STRATEGY_LABELS = (
